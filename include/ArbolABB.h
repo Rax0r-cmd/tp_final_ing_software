@@ -5,6 +5,7 @@
 #include <vector>
 #include <fstream>
 #include <string>
+#include "Colores.h"
 
 // Estructura nodo para el Arbol Binario de Busqueda (ABB)
 // Aplicamos Templates para que pueda almacenar cualquier tipo de dato
@@ -87,7 +88,14 @@ private:
     // Reconstruccion recursiva del arbol desde el archivo persistido
     void preordenCargarRec(NodoABB<T>*& nodo, std::ifstream& arch) {
         std::string linea;
-        if (!std::getline(arch, linea) || linea.empty() || linea == "#") {
+        if (!std::getline(arch, linea)) {
+            nodo = nullptr;
+            return;
+        }
+        if (!linea.empty() && linea.back() == '\r') {
+            linea.pop_back();
+        }
+        if (linea.empty() || linea == "#") {
             nodo = nullptr;
             return;
         }
@@ -98,15 +106,31 @@ private:
         preordenCargarRec(nodo->der, arch);
     }
 
-    // Visualizacion recursiva de la jerarquia del arbol en consola
-    void mostrarGraficoRec(NodoABB<T>* nodo, int nivel) const {
-        if (nodo != nullptr) {
-            mostrarGraficoRec(nodo->der, nivel + 1);
-            for (int i = 0; i < nivel; i++) {
-                std::cout << "         ";
-            }
-            std::cout << "-> [#" << nodo->dato.getIdTurno() << " " << nodo->dato.getFecha() << " " << nodo->dato.getHora() << "]\n";
-            mostrarGraficoRec(nodo->izq, nivel + 1);
+    // Visualizacion recursiva con conectores Unicode y colores por estado
+    void mostrarGraficoRec(NodoABB<T>* nodo, const std::string& prefijo, bool esIzquierdo, bool esRaiz) const {
+        if (nodo == nullptr) return;
+
+        if (nodo->der != nullptr) {
+            mostrarGraficoRec(nodo->der, prefijo + (esRaiz ? "    " : (esIzquierdo ? "│   " : "    ")), false, false);
+        }
+
+        std::string est = nodo->dato.getEstado();
+        std::string colEst = Colores::AMARILLO;
+        if (est == "ATENDIDO") colEst = Colores::VERDE;
+        else if (est == "CANCELADO") colEst = Colores::ROJO;
+
+        std::cout << "  " << Colores::GRIS_SUAVE << prefijo;
+        if (esRaiz) {
+            std::cout << Colores::CIAN << "◉ ";
+        } else {
+            std::cout << (esIzquierdo ? "└── " : "┌── ");
+        }
+        std::cout << Colores::BLANCO << "[Turno #" << nodo->dato.getIdTurno() << "] "
+                  << Colores::CIAN << nodo->dato.getFecha() << " " << nodo->dato.getHora() << " hs "
+                  << colEst << "(" << est << ")" << Colores::RESET << "\n";
+
+        if (nodo->izq != nullptr) {
+            mostrarGraficoRec(nodo->izq, prefijo + (esRaiz ? "    " : (esIzquierdo ? "    " : "│   ")), true, false);
         }
     }
 
@@ -168,10 +192,10 @@ public:
     // Metodo opcional cumplido: Visualizacion jerarquica del arbol
     void imprimirGrafico() const {
         if (raiz == nullptr) {
-            std::cout << " (El arbol binario se encuentra vacio)\n";
+            std::cout << "  " << Colores::GRIS << "(El arbol binario de turnos se encuentra vacio)\n" << Colores::RESET;
             return;
         }
-        mostrarGraficoRec(raiz, 0);
+        mostrarGraficoRec(raiz, "", false, true);
     }
 
     // Metodo opcional cumplido: Persistencia directa de la estructura de datos

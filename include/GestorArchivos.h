@@ -6,8 +6,20 @@
 #include <fstream>
 #include "Excepciones.h"
 
-// Clase template reutilizable para persistir cualquier entidad que implemente
-// toLineaArchivo() y fromLineaArchivo(). Aplica el concepto de templates de clases.
+// Template de funcion reutilizable (tema 16 - Templates):
+// Busca cualquier entidad por ID dentro de un vector y devuelve un puntero al objeto o nullptr.
+template <typename T>
+T* buscarElementoPorId(std::vector<T>& lista, int idBuscado) {
+    for (size_t i = 0; i < lista.size(); ++i) {
+        if (lista[i].getId() == idBuscado) {
+            return &lista[i];
+        }
+    }
+    return nullptr;
+}
+
+// Template de clase reutilizable (tema 17 - Templates de clases):
+// Persiste cualquier entidad que implemente toLineaArchivo() y fromLineaArchivo().
 template <typename T>
 class GestorArchivos {
 public:
@@ -18,20 +30,18 @@ public:
             throw ArchivoException("No se pudo abrir el archivo para escritura: " + ruta);
         }
 
-        for (const auto& item : items) {
-            archivo << item.toLineaArchivo() << "\n";
+        for (size_t i = 0; i < items.size(); ++i) {
+            archivo << items[i].toLineaArchivo() << "\n";
         }
 
         archivo.close();
     }
 
-    // Carga los elementos desde el archivo. Si no existe, lanza ArchivoException
-    // pero si esta vacio simplemente devuelve la lista vacia sin fallar.
+    // Carga los elementos desde el archivo. Si no existe todavia, intenta crearlo vacio.
     static void cargar(const std::string& ruta, std::vector<T>& items) {
         items.clear();
         std::ifstream archivo(ruta, std::ios::in);
         if (!archivo.is_open()) {
-            // Si el archivo no existe todavia, intentamos crearlo vacio
             std::ofstream nuevo(ruta);
             if (!nuevo.is_open()) {
                 throw ArchivoException("No se pudo crear ni leer el archivo: " + ruta);
@@ -42,7 +52,9 @@ public:
 
         std::string linea;
         while (std::getline(archivo, linea)) {
-            // Ignoramos lineas vacias
+            if (!linea.empty() && linea.back() == '\r') {
+                linea.pop_back();
+            }
             if (linea.empty()) continue;
             T item = T::fromLineaArchivo(linea);
             items.push_back(item);
@@ -53,4 +65,3 @@ public:
 };
 
 #endif // GESTOR_ARCHIVOS_H
-

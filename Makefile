@@ -4,8 +4,8 @@ AR = ar rcs
 
 LIB_DIR = lib
 LIB_TARGET = $(LIB_DIR)/libentidades.a
-ENTIDADES_SRCS = src/Persona.cpp src/Medico.cpp src/Paciente.cpp src/Turno.cpp
-ENTIDADES_OBJS = $(LIB_DIR)/Persona.o $(LIB_DIR)/Medico.o $(LIB_DIR)/Paciente.o $(LIB_DIR)/Turno.o
+ENTIDADES_SRCS = src/Persona.cpp src/Medico.cpp src/Paciente.cpp src/Turno.cpp src/Usuario.cpp
+ENTIDADES_OBJS = $(LIB_DIR)/Persona.o $(LIB_DIR)/Medico.o $(LIB_DIR)/Paciente.o $(LIB_DIR)/Turno.o $(LIB_DIR)/Usuario.o
 
 MAIN_SRCS = src/Validaciones.cpp src/ClinicaServicio.cpp src/InterfazUI.cpp src/main.cpp
 TARGET = sistema_turnos.exe

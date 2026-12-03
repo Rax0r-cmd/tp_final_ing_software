@@ -1,18 +1,20 @@
 @echo off
+chcp 65001 >nul
 echo =======================================================================
-echo Compilando Libreria de Entidades y Sistema de Turnos en C++...
+echo Compilando Libreria de Entidades y Sistema de Turnos MedSys v2.0...
 echo =======================================================================
 
 if not exist lib mkdir lib
 
-echo [1/3] Compilando entidades (Persona, Medico, Paciente, Turno)...
+echo [1/3] Compilando entidades (Persona, Medico, Paciente, Turno, Usuario)...
 g++ -std=c++17 -Wall -Wextra -Iinclude -c src/Persona.cpp -o lib/Persona.o
 g++ -std=c++17 -Wall -Wextra -Iinclude -c src/Medico.cpp -o lib/Medico.o
 g++ -std=c++17 -Wall -Wextra -Iinclude -c src/Paciente.cpp -o lib/Paciente.o
 g++ -std=c++17 -Wall -Wextra -Iinclude -c src/Turno.cpp -o lib/Turno.o
+g++ -std=c++17 -Wall -Wextra -Iinclude -c src/Usuario.cpp -o lib/Usuario.o
 
 echo [2/3] Generando libreria estatica lib/libentidades.a...
-ar rcs lib/libentidades.a lib/Persona.o lib/Medico.o lib/Paciente.o lib/Turno.o
+ar rcs lib/libentidades.a lib/Persona.o lib/Medico.o lib/Paciente.o lib/Turno.o lib/Usuario.o
 
 echo [3/3] Compilando aplicacion principal y vinculando libreria de entidades...
 g++ -std=c++17 -Wall -Wextra -Iinclude ^

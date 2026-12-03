@@ -4,50 +4,61 @@
 #include <sstream>
 #include <vector>
 
-Paciente::Paciente() 
+Paciente::Paciente()
     : Persona(), obraSocial(""), numeroAfiliado("") {}
 
-Paciente::Paciente(int id, const std::string& dni, const std::string& nombre, 
-                   const std::string& apellido, const std::string& telefono, 
-                   const std::string& obraSocial, const std::string& numeroAfiliado, 
+Paciente::Paciente(int id, const std::string& dni, const std::string& nombre,
+                   const std::string& apellido, const std::string& telefono,
+                   const std::string& obraSocial, const std::string& numeroAfiliado,
                    bool activo)
-    : Persona(id, dni, nombre, apellido, telefono, activo), 
+    : Persona(id, dni, nombre, apellido, telefono, activo),
       obraSocial(obraSocial), numeroAfiliado(numeroAfiliado) {}
 
 Paciente::~Paciente() {}
 
 void Paciente::mostrarDatos() const {
-    std::cout << "[ID: " << id << "] " << apellido << ", " << nombre 
-              << " | DNI: " << dni 
-              << " | OS: " << obraSocial 
-              << " | Nro Afiliado: " << numeroAfiliado
-              << " | Tel: " << telefono
-              << " | Estado: " 
-              << (activo ? (Colores::VERDE + "Activo" + Colores::RESET) 
-                         : (Colores::ROJO + "Baja logica (Inactivo)" + Colores::RESET))
-              << std::endl;
+    using namespace Colores;
+    const size_t W = 74;
+    std::string estadoStr = activo
+        ? (VERDE + "● ACTIVO (En padron)" + RESET)
+        : (ROJO + "○ BAJA LOGICA (Inactivo)" + RESET);
+
+    std::cout << "  " << TURQUESA << "┌" << repetir("─", W) << "┐" << RESET << "\n";
+    std::cout << "  " << TURQUESA << "│ " << RESET << CIAN << NEGRITA
+              << padDerecha("✚ FICHA DE PACIENTE  •  ID #" + std::to_string(id), W - 2)
+              << RESET << TURQUESA << " │" << RESET << "\n";
+    std::cout << "  " << TURQUESA << "├" << repetir("─", W) << "┤" << RESET << "\n";
+    std::cout << "  " << TURQUESA << "│ " << RESET << GRIS << "Paciente     : " << RESET << BLANCO
+              << padDerecha(apellido + ", " + nombre, W - 17) << RESET << TURQUESA << " │" << RESET << "\n";
+    std::cout << "  " << TURQUESA << "│ " << RESET << GRIS << "DNI          : " << RESET
+              << padDerecha(dni + "    |    Telefono: " + telefono, W - 17) << TURQUESA << " │" << RESET << "\n";
+    std::cout << "  " << TURQUESA << "│ " << RESET << GRIS << "Cobertura    : " << RESET << AZUL
+              << padDerecha(obraSocial + " (Credencial: " + numeroAfiliado + ")", W - 17) << RESET << TURQUESA << " │" << RESET << "\n";
+    std::cout << "  " << TURQUESA << "│ " << RESET << GRIS << "Estado       : " << RESET
+              << padDerecha(estadoStr, W - 17) << TURQUESA << " │" << RESET << "\n";
+    std::cout << "  " << TURQUESA << "└" << repetir("─", W) << "┘" << RESET << "\n";
 }
 
-std::string Paciente::getObraSocial() const { 
-    return obraSocial; 
+std::string Paciente::getObraSocial() const {
+    return obraSocial;
 }
 
-void Paciente::setObraSocial(const std::string& nuevaOS) { 
-    obraSocial = nuevaOS; 
+void Paciente::setObraSocial(const std::string& nuevaOS) {
+    obraSocial = nuevaOS;
 }
 
-std::string Paciente::getNumeroAfiliado() const { 
-    return numeroAfiliado; 
+std::string Paciente::getNumeroAfiliado() const {
+    return numeroAfiliado;
 }
 
-void Paciente::setNumeroAfiliado(const std::string& nuevoNro) { 
-    numeroAfiliado = nuevoNro; 
+void Paciente::setNumeroAfiliado(const std::string& nuevoNro) {
+    numeroAfiliado = nuevoNro;
 }
 
 std::string Paciente::toLineaArchivo() const {
     // Formato CSV delimitado por pipes: id|dni|nombre|apellido|telefono|obraSocial|numeroAfiliado|activo
     std::stringstream ss;
-    ss << id << "|" << dni << "|" << nombre << "|" << apellido << "|" 
+    ss << id << "|" << dni << "|" << nombre << "|" << apellido << "|"
        << telefono << "|" << obraSocial << "|" << numeroAfiliado << "|" << (activo ? "1" : "0");
     return ss.str();
 }
@@ -57,13 +68,17 @@ Paciente Paciente::fromLineaArchivo(const std::string& linea) {
     std::string item;
     std::vector<std::string> campos;
     while (std::getline(ss, item, '|')) {
+        if (!item.empty() && item.back() == '\r') item.pop_back();
         campos.push_back(item);
     }
     if (campos.size() < 8) {
         return Paciente();
     }
-    int id = std::stoi(campos[0]);
-    bool act = (campos[7] == "1");
-    return Paciente(id, campos[1], campos[2], campos[3], campos[4], campos[5], campos[6], act);
+    try {
+        int idLeido = std::stoi(campos[0]);
+        bool act = (campos[7] == "1");
+        return Paciente(idLeido, campos[1], campos[2], campos[3], campos[4], campos[5], campos[6], act);
+    } catch (...) {
+        return Paciente();
+    }
 }
-

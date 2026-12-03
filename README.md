@@ -1,4 +1,4 @@
-# Trabajo Práctico Final: Sistema de Gestión de Turnos en C++
+# Trabajo Práctico Final: Sistema de Gestión de Turnos en C++ (MedSys v2.0)
 
 **Carrera:** Analista de Sistemas (2° Año)  
 **Materia:** Ingeniería de Software I  
@@ -8,7 +8,11 @@
 
 ## 1. Descripción del Proyecto
 
-El sistema es una aplicación de consola en **C++** diseñada para gestionar la asignación, control y persistencia de turnos médicos en un consultorio o clínica. Relaciona dos entidades principales (**Médicos** y **Pacientes**) mediante la entidad de relación (**Turno**), aplicando reglas de negocio estrictas, manejo robusto de excepciones y una estructura de datos propia en árbol binario.
+**MedSys Clínica Central v2.0** es una aplicación de consola en **C++17** diseñada para gestionar la asignación, control y persistencia de turnos médicos en una clínica o consultorio. Relaciona las entidades principales (**Médicos** y **Pacientes**) mediante la entidad de relación (**Turno**), incorpora **control de acceso por usuario y contraseña** (`Usuario`), **flujo de reserva guiado por especialidad médica**, **validación profunda en dos capas** (bloqueo de símbolos, números en letras, pegado/arrastre de imágenes o archivos) y una estructura propia de **Árbol Binario de Búsqueda (`ArbolABB<T>`)**.
+
+> **Documentación completa para entrega:**  
+> - Manual de Usuario (lenguaje simple), DER, Diccionario de Datos y Documentación Técnica en **[Documentacion_Sistema_Turnos.pdf](Documentacion_Sistema_Turnos.pdf)**  
+> - Diagrama Conceptual / DER Borrador en **[docs/DER_Conceptual_Sistema_Turnos.png](docs/DER_Conceptual_Sistema_Turnos.png)**
 
 ---
 
@@ -65,6 +69,17 @@ classDiagram
         +friend generarComprobanteTurno()
     }
 
+    class Usuario {
+        -int id
+        -string username
+        -string passwordHash
+        -string nombreCompleto
+        -string rol
+        -bool activo
+        +static calcularHash(string) string
+        +verificarContrasena(string) bool
+    }
+
     class ArbolABB~T~ {
         -NodoABB~T~* raiz
         -insertarRec() void
@@ -82,8 +97,8 @@ classDiagram
     }
 
     class GestorArchivos~T~ {
-        +guardar(string, vector~T~) void
-        +cargar(string, vector~T~) void
+        +static guardar(string, vector~T~) void
+        +static cargar(string, vector~T~) void
     }
 
     Persona <|-- Medico
@@ -95,90 +110,55 @@ classDiagram
 
 ---
 
-## 3. Requisitos Cumplidos (Obligatorios y Opcionales)
+## 3. Credenciales de Acceso Iniciales
 
-### A. Requisitos Obligatorios
-1. **POO y Encapsulamiento:** Clase base abstracta `Persona` (`virtual void mostrarDatos() const = 0`), clases derivadas `Medico` y `Paciente`, y clase de relación `Turno`. Constructores por defecto, parametrizados y destructor virtual.
-2. **Miembros Estáticos:** Atributo `static int totalPersonas` con constructor de copia para seguimiento en tiempo de compilación y ejecución.
-3. **Sobrecarga de Operadores:** `operator==` (detección de colisiones de turno y coincidencias de ID), `operator<` (criterio cronológico para el ABB) y `operator<<` (salida a consola).
-4. **Función Friend Justificada:** `generarComprobanteTurno` con acceso directo a atributos privados y protegidos de `Turno`, `Medico` y `Paciente` para emitir el ticket formal sin violar el encapsulamiento general.
-5. **Persistencia en Archivos:** `medicos.txt`, `pacientes.txt` y `turnos.txt` en la carpeta `data/`.
-6. **ABML/CRUD Completo:** Alta, baja lógica (`activo = false`), modificación, listado y búsqueda.
-7. **Reglas de Negocio:** Validación estricta contra turnos duplicados a la misma fecha y hora para el mismo profesional o paciente, prohibición de turnos a entidades inactivas, cancelación y reprogramación.
-8. **Templates:** `ArbolABB<T>` como estructura de datos y `GestorArchivos<T>` como manejador genérico de persistencia.
-9. **Excepciones Propias:** Jerarquía basada en `std::exception` (`TurnoOcupadoException`, `EntidadNoEncontradaException`, `DatoInvalidoException`, `ArchivoException`, `ReglaNegocioException`).
-10. **Estructura de Datos Propia:** `ArbolABB<T>` (Árbol Binario de Búsqueda) implementado desde cero con punteros y memoria dinámica en el heap.
-11. **Validación de Entradas:** Manejo robusto de errores con `cin.fail()`, control de días bisiestos y rangos horarios.
-12. **Organización:** Modularizado en `.h` y `.cpp` con comentarios explicativos naturales.
+Al iniciar el sistema se presenta una pantalla de **Control de Acceso** (máximo 3 intentos, contraseña oculta con `*` y almacenamiento con hash DJB2 en `data/usuarios.txt`):
 
-### B. Requisitos Opcionales (Suman a la nota)
-* **Cada entidad como librería importada al programa principal:** Las entidades (`Persona`, `Medico`, `Paciente`, `Turno`) se compilan en la librería estática `lib/libentidades.a` y se enlazan al ejecutable principal mediante `-Llib -lentidades`.
-* **Interfaz de consola cuidada:** Implementación de secuencias ANSI con `Colores.h` (títulos en cian brillante, estados en verde/amarillo/rojo, tablas alineadas con `iomanip` y limpieza de pantalla).
-* **Recursión aplicada de forma justificada:** 
-  * Recorrido Inorden recursivo para listado cronológico.
-  * Recorrido Preorden recursivo para serialización del árbol.
-  * Visualización gráfica del árbol por niveles en consola.
-  * Cálculo recursivo de la altura del árbol.
-  * Destrucción recursiva en postorden para liberar memoria.
-* **Reportes:** Turnos por fecha, turnos por médico, historial por paciente y estadísticas generales con cálculo de tasas efectivas y opción de exportación a archivos de texto.
-* **Persistencia de la estructura de datos:** El árbol binario preserva su topología exacta directamente en el archivo binario/texto `data/arbol_turnos.dat`.
+| Usuario | Contraseña Inicial | Perfil | Permisos |
+| :--- | :--- | :--- | :--- |
+| `admin` | `admin123` | `ADMINISTRADOR` | Acceso completo + alta/habilitación de operadores y cambio de clave |
+| `recepcion` | `clinica2026` | `RECEPCION` | Gestión completa de médicos, pacientes, turnos, reportes y cambio de su clave |
 
 ---
 
-## 4. Estructura de Archivos
+## 4. Requisitos Cumplidos (`Pautas final.pdf` y `Conocimientos/`)
 
-```text
-TP_Final_Ing_software/
-├── include/
-│   ├── ArbolABB.h              <- Template de Árbol Binario de Búsqueda con Recursión y Persistencia
-│   ├── ClinicaServicio.h       <- Lógica de negocio y reglas del consultorio
-│   ├── Colores.h               <- Paleta ANSI y utilidades de consola
-│   ├── Excepciones.h           <- Excepciones personalizadas derivadas de std::exception
-│   ├── GestorArchivos.h        <- Template para persistencia en archivos
-│   ├── InterfazUI.h            <- Menúes y pantallas visuales
-│   ├── Medico.h                <- Entidad derivada de Persona
-│   ├── Paciente.h              <- Entidad derivada de Persona
-│   ├── Persona.h               <- Clase base abstracta con miembro estático
-│   ├── Turno.h                 <- Entidad relación, sobrecarga de operadores y friend
-│   └── Validaciones.h          <- Funciones robustas de entrada y validación
-├── src/
-│   ├── ClinicaServicio.cpp
-│   ├── InterfazUI.cpp
-│   ├── main.cpp
-│   ├── Medico.cpp
-│   ├── Paciente.cpp
-│   ├── Persona.cpp
-│   ├── Turno.cpp
-│   └── Validaciones.cpp
-├── data/
-│   ├── arbol_turnos.dat        <- Persistencia directa de la estructura del árbol
-│   ├── medicos.txt             <- Datos de prueba iniciales
-│   ├── pacientes.txt           <- Datos de prueba iniciales
-│   └── turnos.txt              <- Datos de prueba iniciales
-├── lib/
-│   └── libentidades.a          <- Librería estática de entidades compilada
-├── CMakeLists.txt              <- Configuración para Visual Studio / CMake
-├── compilar.bat                <- Script de compilación automática con librería
-├── Makefile                    <- Makefile estándar para MinGW / Linux
-├── .gitignore
-└── README.md
-```
+### A. Requisitos Obligatorios
+1. **POO, Abstracción y Polimorfismo:** Clase base abstracta `Persona` (`virtual void mostrarDatos() const = 0`), derivadas `Medico` y `Paciente`, entidad relación `Turno` y entidad de seguridad `Usuario`.
+2. **Miembros Estáticos:** `static int Persona::totalPersonas` con constructor de copia y destructor para conteo exacto en memoria.
+3. **Sobrecarga de Operadores:** `operator==` (detección de solapamientos), `operator<` (clave cronológica para ABB) y `operator<<` (salida formateada).
+4. **Función `friend` Justificada:** `generarComprobanteTurno` accede directamente a miembros privados de `Turno`, `Medico` y `Paciente` para emitir el comprobante oficial.
+5. **Persistencia en Archivos:** `data/medicos.txt`, `data/pacientes.txt`, `data/turnos.txt`, `data/usuarios.txt` y `data/arbol_turnos.dat`.
+6. **ABML/CRUD Completo + Baja Lógica:** Alta, modificación, baja lógica (`activo = false`), reactivación, listado y búsqueda por ID/DNI.
+7. **Reglas de Negocio:** Flujo de asignación guiado por **Especialidad Médica** (Paciente → Especialidad → Médico filtrado → Fecha/Hora → Motivo), prohibición de solapamiento de horarios para médico o paciente, prohibición de turnos a entidades inactivas, cancelación y reprogramación.
+8. **Templates (de función y de clases):** Función genérica `buscarElementoPorId<T>()` y clases genéricas `ArbolABB<T>` y `GestorArchivos<T>`.
+9. **Excepciones Propias:** `ClinicaException` (`std::exception`) con subclases `TurnoOcupadoException`, `EntidadNoEncontradaException`, `DatoInvalidoException`, `ArchivoException`, `ReglaNegocioException` y `AutenticacionException`.
+10. **Estructura de Datos Propia:** `ArbolABB<T>` implementado desde cero con nodos, punteros dinámicos y recursión.
+11. **Validación Profunda de Entradas:** Doble capa de protección con `_getch()` / `_kbhit()` (lista blanca de caracteres por campo, bloqueo de `Ctrl+V` y pegado/arrastre de imágenes o archivos, navegación con `0` o `ESC`, fechas bisiestas reales, horario 08:00–20:00 y protección contra inyección del delimitador `|`).
+12. **Organización:** Código limpio, legible y modularizado en `.h` / `.cpp` fiel al temario de la carpeta `Conocimientos/`.
+
+### B. Opcionales Cumplidos
+* **Entidades como librería estática:** `Persona`, `Medico`, `Paciente`, `Turno` y `Usuario` se compilan en `lib/libentidades.a` y se enlazan con `-Llib -lentidades`.
+* **Interfaz de consola cuidada:** Diseño clínico Unicode (`╔═╗`, tablas alineadas por ancho visual UTF-8, panel de indicadores en vivo, barras de progreso y paleta ANSI).
+* **Recursión justificada:** Inserción, inorden, búsqueda, altura, visualización gráfica, serialización preorden y liberación postorden en `ArbolABB<T>`.
+* **Reportes y Estadísticas:** Reportes por fecha, médico y paciente con exportación a `data/`, más tablero visual con tasas y demanda por especialidad.
+* **Persistencia de la estructura de datos:** Topología exacta del árbol guardada y restaurada desde `data/arbol_turnos.dat`.
 
 ---
 
 ## 5. Compilación y Ejecución
 
-### Opción 1: En Windows con script automático:
+### Opción 1 — Script automático en Windows:
 ```powershell
 .\compilar.bat
 ```
-*(Compila las entidades en `lib/libentidades.a`, vincula el programa y lo ejecuta)*.
+*(Compila las entidades en `lib/libentidades.a`, enlaza `sistema_turnos.exe` y lo inicia automáticamente).*
 
-### Opción 2: Con Makefile:
+### Opción 2 — Con Makefile:
 ```bash
 make
 .\sistema_turnos.exe
 ```
 
-### Opción 3: Con CMake / Visual Studio:
-Abrir la carpeta en Visual Studio 2022 y hacer clic en `▶ Iniciar`.
+### Opción 3 — Con CMake / Visual Studio:
+Abrir la carpeta del proyecto en Visual Studio 2022 y ejecutar `▶ Iniciar`.

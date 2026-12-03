@@ -1,0 +1,2 @@
+1|admin|2F3B0D87|Administrador General|ADMINISTRADOR|1
+2|recepcion|1E3CD1E5|Recepcion Central|RECEPCION|1

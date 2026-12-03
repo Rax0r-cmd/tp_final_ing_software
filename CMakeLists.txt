@@ -6,12 +6,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include_directories(include)
 
-# 1. Cada entidad como libreria (Opcional cumplido)
+# 1. Cada entidad como libreria estatica (Opcional cumplido)
 add_library(entidades STATIC
     src/Persona.cpp
     src/Medico.cpp
     src/Paciente.cpp
     src/Turno.cpp
+    src/Usuario.cpp
 )
 
 # 2. Programa principal

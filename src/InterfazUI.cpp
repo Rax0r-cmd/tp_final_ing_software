@@ -5,200 +5,756 @@
 #include <iostream>
 #include <iomanip>
 #include <sstream>
+#include <vector>
 
 using namespace Validaciones;
 using namespace Colores;
 
-InterfazUI::InterfazUI() {
+static const size_t ANCHO_PANEL = 92;
+
+static void imprimirLineaCaja(const std::string& contenido, const std::string& colorBorde = TURQUESA) {
+    std::cout << "  " << colorBorde << "│ " << RESET
+              << padDerecha(contenido, ANCHO_PANEL - 2)
+              << colorBorde << " │" << RESET << "\n";
+}
+
+static void imprimirOpcionMenu(const std::string& tecla, const std::string& titulo,
+                               const std::string& descripcion, const std::string& colorTecla = AMARILLO) {
+    std::string linea = " " + colorTecla + NEGRITA + "[" + tecla + "]" + RESET + "  "
+                      + BLANCO + padDerecha(titulo, 30) + RESET + " "
+                      + GRIS + descripcion + RESET;
+    imprimirLineaCaja(linea);
+}
+
+InterfazUI::InterfazUI() : sesionActiva(false) {
     activarColoresWindows();
 }
 
+// ============================================================================
+// COMPONENTES VISUALES REUTILIZABLES
+// ============================================================================
+
 void InterfazUI::imprimirBanner(const std::string& titulo) {
     limpiarPantalla();
-    std::cout << CIAN << "========================================================================================\n"
-              << NEGRITA << "             SISTEMA DE GESTION DE TURNOS MEDICOS - CLINICA CENTRAL                     \n"
-              << "                      " << titulo << "\n"
-              << RESET << CIAN 
-              << "========================================================================================\n\n" << RESET;
+
+    std::string rolCorto = (usuarioActual.getRol() == "ADMINISTRADOR") ? "ADMIN" : usuarioActual.getRol();
+    std::string operadorInfo = sesionActiva
+        ? (usuarioActual.getNombreCompleto() + " [" + rolCorto + "]")
+        : "Sin sesion iniciada";
+
+    std::string fechaHora = "Fecha: " + obtenerFechaActualStr() + "  •  Hora: " + obtenerHoraActualStr() + " hs";
+
+    std::cout << "\n";
+    std::cout << "  " << CIAN << "╔" << repetir("═", ANCHO_PANEL) << "╗" << RESET << "\n";
+    std::cout << "  " << CIAN << "║" << RESET << BG_HEADER
+              << padDerecha("  ✚  MEDSYS CLINICA CENTRAL", 46)
+              << "│"
+              << padDerecha("  SISTEMA INTEGRAL DE TURNOS MEDICOS v2.0", 45)
+              << RESET << CIAN << "║" << RESET << "\n";
+    std::cout << "  " << CIAN << "╠" << repetir("═", ANCHO_PANEL) << "╣" << RESET << "\n";
+
+    std::string colIzq1 = "  " + AMARILLO + "▸ " + RESET + BLANCO + titulo + RESET;
+    std::string colDer1 = "  " + GRIS + "Operador: " + RESET + VERDE + operadorInfo + RESET;
+    std::cout << "  " << CIAN << "║" << RESET
+              << padDerecha(colIzq1, 46)
+              << GRIS_SUAVE << "│" << RESET
+              << padDerecha(colDer1, 45)
+              << CIAN << "║" << RESET << "\n";
+
+    std::string colIzq2 = "  " + GRIS + fechaHora + RESET;
+    std::string colDer2 = "  " + GRIS + "Proteccion: " + RESET + AZUL + "Validacion estricta activa" + RESET;
+    std::cout << "  " << CIAN << "║" << RESET
+              << padDerecha(colIzq2, 46)
+              << GRIS_SUAVE << "│" << RESET
+              << padDerecha(colDer2, 45)
+              << CIAN << "║" << RESET << "\n";
+
+    std::cout << "  " << CIAN << "╚" << repetir("═", ANCHO_PANEL) << "╝" << RESET << "\n\n";
 }
 
-// ==========================================
-// METODOS AUXILIARES: TABLAS E HISTORIALES
-// ==========================================
+void InterfazUI::imprimirPanelIndicadores() {
+    int totalTurnos = 0, pendientes = 0, atendidos = 0, cancelados = 0;
+    servicio.obtenerEstadisticas(totalTurnos, pendientes, atendidos, cancelados);
+
+    int medActivos = 0;
+    for (const auto& m : servicio.getMedicos()) if (m.isActivo()) medActivos++;
+    int pacActivos = 0;
+    for (const auto& p : servicio.getPacientes()) if (p.isActivo()) pacActivos++;
+
+    const size_t CW = 20; // 4 tarjetas * 22 + 3 * 2 = 94 (alineado exacto al panel de 94 cols)
+    std::string sep = "  ";
+
+    std::cout << "  "
+              << AZUL << "┌" << repetir("─", CW) << "┐" << RESET << sep
+              << CIAN << "┌" << repetir("─", CW) << "┐" << RESET << sep
+              << AMARILLO << "┌" << repetir("─", CW) << "┐" << RESET << sep
+              << VERDE << "┌" << repetir("─", CW) << "┐" << RESET << "\n";
+
+    std::cout << "  "
+              << AZUL << "│" << RESET << GRIS << padCentrar("MEDICOS ACTIVOS", CW) << RESET << AZUL << "│" << RESET << sep
+              << CIAN << "│" << RESET << GRIS << padCentrar("PACIENTES ACTIVOS", CW) << RESET << CIAN << "│" << RESET << sep
+              << AMARILLO << "│" << RESET << GRIS << padCentrar("TURNOS PENDIENTES", CW) << RESET << AMARILLO << "│" << RESET << sep
+              << VERDE << "│" << RESET << GRIS << padCentrar("CONSULTAS ATENDIDAS", CW) << RESET << VERDE << "│" << RESET << "\n";
+
+    std::cout << "  "
+              << AZUL << "│" << RESET << BLANCO << padCentrar(std::to_string(medActivos) + " / " + std::to_string(servicio.getMedicos().size()), CW) << RESET << AZUL << "│" << RESET << sep
+              << CIAN << "│" << RESET << BLANCO << padCentrar(std::to_string(pacActivos) + " / " + std::to_string(servicio.getPacientes().size()), CW) << RESET << CIAN << "│" << RESET << sep
+              << AMARILLO << "│" << RESET << AMARILLO << NEGRITA << padCentrar(std::to_string(pendientes), CW) << RESET << AMARILLO << "│" << RESET << sep
+              << VERDE << "│" << RESET << VERDE << NEGRITA << padCentrar(std::to_string(atendidos), CW) << RESET << VERDE << "│" << RESET << "\n";
+
+    std::cout << "  "
+              << AZUL << "└" << repetir("─", CW) << "┘" << RESET << sep
+              << CIAN << "└" << repetir("─", CW) << "┘" << RESET << sep
+              << AMARILLO << "└" << repetir("─", CW) << "┘" << RESET << sep
+              << VERDE << "└" << repetir("─", CW) << "┘" << RESET << "\n\n";
+}
+
+void InterfazUI::imprimirBarraAtajos(const std::string& texto) {
+    std::cout << "  " << GRIS_SUAVE << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+    std::cout << "  " << GRIS_SUAVE << "│ " << RESET << GRIS
+              << padDerecha("i  " + texto, ANCHO_PANEL - 2)
+              << RESET << GRIS_SUAVE << " │" << RESET << "\n";
+    std::cout << "  " << GRIS_SUAVE << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n\n";
+}
+
+void InterfazUI::imprimirMensajeExito(const std::string& msg) {
+    std::cout << "\n  " << VERDE << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+    std::cout << "  " << VERDE << "│ " << NEGRITA << padDerecha("[✓] " + msg, ANCHO_PANEL - 2) << RESET << VERDE << " │" << RESET << "\n";
+    std::cout << "  " << VERDE << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n";
+}
+
+void InterfazUI::imprimirMensajeError(const std::string& msg) {
+    std::cout << "\n  " << ROJO << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+    std::cout << "  " << ROJO << "│ " << NEGRITA << padDerecha("[✕] " + msg, ANCHO_PANEL - 2) << RESET << ROJO << " │" << RESET << "\n";
+    std::cout << "  " << ROJO << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n";
+}
+
+void InterfazUI::imprimirMensajeAviso(const std::string& msg) {
+    std::cout << "\n  " << AMARILLO << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+    std::cout << "  " << AMARILLO << "│ " << NEGRITA << padDerecha("[!] " + msg, ANCHO_PANEL - 2) << RESET << AMARILLO << " │" << RESET << "\n";
+    std::cout << "  " << AMARILLO << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n";
+}
+
+void InterfazUI::imprimirBarraProgreso(const std::string& etiqueta, int valor, int total, const std::string& color) {
+    const int anchoBarra = 26;
+    double porcentaje = (total > 0) ? (valor * 100.0 / total) : 0.0;
+    int llenos = (total > 0) ? static_cast<int>((valor * anchoBarra) / total) : 0;
+    if (llenos > anchoBarra) llenos = anchoBarra;
+
+    std::ostringstream pctStr;
+    pctStr << std::fixed << std::setprecision(1) << std::setw(5) << porcentaje << "%";
+
+    std::string barra = color + repetir("█", static_cast<size_t>(llenos))
+                      + GRIS_SUAVE + repetir("░", static_cast<size_t>(anchoBarra - llenos)) + RESET;
+
+    std::cout << "    " << BLANCO << padDerecha(etiqueta, 24) << RESET
+              << " " << barra << "  "
+              << color << NEGRITA << pctStr.str() << RESET
+              << GRIS << "  (" << valor << " turnos)" << RESET << "\n";
+}
+
+// ============================================================================
+// PANTALLA DE CONTROL DE ACCESO (LOGIN)
+// ============================================================================
+
+bool InterfazUI::vistaLogin() {
+    const int MAX_INTENTOS = 3;
+    int intentos = 0;
+
+    while (intentos < MAX_INTENTOS) {
+        limpiarPantalla();
+        const size_t W = 76;
+
+        std::cout << "\n\n";
+        std::cout << "        " << CIAN << "╔" << repetir("═", W) << "╗" << RESET << "\n";
+        std::cout << "        " << CIAN << "║" << RESET << BG_HEADER << padCentrar(" ", W) << RESET << CIAN << "║" << RESET << "\n";
+        std::cout << "        " << CIAN << "║" << RESET << BG_HEADER
+                  << padCentrar("✚   MEDSYS PRO  •  CLINICA CENTRAL   ✚", W)
+                  << RESET << CIAN << "║" << RESET << "\n";
+        std::cout << "        " << CIAN << "║" << RESET << BG_HEADER
+                  << padCentrar("Sistema Integral de Gestion de Medicos, Pacientes y Turnos", W)
+                  << RESET << CIAN << "║" << RESET << "\n";
+        std::cout << "        " << CIAN << "║" << RESET << BG_HEADER << padCentrar(" ", W) << RESET << CIAN << "║" << RESET << "\n";
+        std::cout << "        " << CIAN << "╠" << repetir("═", W) << "╣" << RESET << "\n";
+        std::cout << "        " << CIAN << "║" << RESET << AMARILLO << NEGRITA
+                  << padCentrar("CONTROL DE ACCESO DE OPERADORES", W)
+                  << RESET << CIAN << "║" << RESET << "\n";
+        std::cout << "        " << CIAN << "╟" << repetir("─", W) << "╢" << RESET << "\n";
+        std::cout << "        " << CIAN << "║ " << RESET << GRIS
+                  << padDerecha("Ingrese sus credenciales autorizadas para operar la agenda clinica.", W - 2)
+                  << RESET << CIAN << " ║" << RESET << "\n";
+        std::cout << "        " << CIAN << "║ " << RESET << GRIS
+                  << padDerecha("Intento actual: " + std::to_string(intentos + 1) + " de " + std::to_string(MAX_INTENTOS) +
+                                "   •   Presione [0] o [ESC] para salir del sistema.", W - 2)
+                  << RESET << CIAN << " ║" << RESET << "\n";
+        std::cout << "        " << CIAN << "╚" << repetir("═", W) << "╝" << RESET << "\n\n";
+
+        std::string user = leerUsuario("        " + CIAN + "▸ " + BLANCO + "Usuario      : " + RESET, true);
+        if (user == "0") {
+            std::cout << "\n        " << GRIS << "Cerrando sistema de forma segura. Hasta pronto.\n" << RESET;
+            return false;
+        }
+
+        std::string pass = leerContrasena("        " + CIAN + "▸ " + BLANCO + "Contrasena   : " + RESET, true);
+        if (pass == "0") {
+            std::cout << "\n        " << GRIS << "Acceso cancelado. Saliendo del sistema.\n" << RESET;
+            return false;
+        }
+
+        try {
+            usuarioActual = servicio.autenticarUsuario(user, pass);
+            sesionActiva = true;
+            std::cout << "\n        " << VERDE << "┌" << repetir("─", W) << "┐" << RESET << "\n";
+            std::cout << "        " << VERDE << "│ " << NEGRITA
+                      << padDerecha("[✓] Bienvenido/a, " + usuarioActual.getNombreCompleto() +
+                                    "  (Perfil: " + usuarioActual.getRol() + ")", W - 2)
+                      << RESET << VERDE << " │" << RESET << "\n";
+            std::cout << "        " << VERDE << "└" << repetir("─", W) << "┘" << RESET << "\n";
+            return true;
+        } catch (const AutenticacionException& e) {
+            intentos++;
+            std::cout << "\n        " << ROJO << "┌" << repetir("─", W) << "┐" << RESET << "\n";
+            std::cout << "        " << ROJO << "│ " << NEGRITA
+                      << padDerecha("[✕] " + std::string(e.what()), W - 2)
+                      << RESET << ROJO << " │" << RESET << "\n";
+            if (intentos < MAX_INTENTOS) {
+                std::cout << "        " << ROJO << "│ " << RESET << AMARILLO
+                          << padDerecha("Le quedan " + std::to_string(MAX_INTENTOS - intentos) + " intento(s) antes del bloqueo de seguridad.", W - 2)
+                          << RESET << ROJO << " │" << RESET << "\n";
+            } else {
+                std::cout << "        " << ROJO << "│ " << RESET << ROJO
+                          << padDerecha("Limite de intentos excedido. El programa se cerrara por seguridad.", W - 2)
+                          << RESET << ROJO << " │" << RESET << "\n";
+            }
+            std::cout << "        " << ROJO << "└" << repetir("─", W) << "┘" << RESET << "\n";
+            pausar();
+        }
+    }
+
+    return false;
+}
+
+// ============================================================================
+// TABLAS UNICODE CON ALINEACION EXACTA
+// ============================================================================
 
 void InterfazUI::mostrarTablaMedicos(const std::string& titulo, bool soloActivos) {
     const auto& lista = servicio.getMedicos();
-    std::cout << AMARILLO << "--- " << titulo << " ---" << RESET << "\n";
 
     int visibles = 0;
     for (const auto& m : lista) {
         if (!soloActivos || m.isActivo()) visibles++;
     }
 
+    // Anchos de columnas: ID(4) | DNI(10) | Profesional(22) | Matricula(10) | Especialidad(18) | Telefono(12) | Estado(10)
+    // Total interno con separadores " │ " = 4+10+22+10+18+12+10 + 6*3 + 2 = 86 + 20 = 106 -> ajustamos a 96 exactos
+    const size_t cId = 4, cDni = 10, cNom = 22, cMat = 10, cEsp = 17, cTel = 12, cEst = 9;
+    std::string bordeSup = "┌" + repetir("─", cId + 2) + "┬" + repetir("─", cDni + 2) + "┬" + repetir("─", cNom + 2)
+                         + "┬" + repetir("─", cMat + 2) + "┬" + repetir("─", cEsp + 2) + "┬" + repetir("─", cTel + 2)
+                         + "┬" + repetir("─", cEst + 2) + "┐";
+    std::string bordeMid = "├" + repetir("─", cId + 2) + "┼" + repetir("─", cDni + 2) + "┼" + repetir("─", cNom + 2)
+                         + "┼" + repetir("─", cMat + 2) + "┼" + repetir("─", cEsp + 2) + "┼" + repetir("─", cTel + 2)
+                         + "┼" + repetir("─", cEst + 2) + "┤";
+    std::string bordeInf = "└" + repetir("─", cId + 2) + "┴" + repetir("─", cDni + 2) + "┴" + repetir("─", cNom + 2)
+                         + "┴" + repetir("─", cMat + 2) + "┴" + repetir("─", cEsp + 2) + "┴" + repetir("─", cTel + 2)
+                         + "┴" + repetir("─", cEst + 2) + "┘";
+
+    std::cout << "  " << AMARILLO << NEGRITA << "▸ " << titulo << RESET
+              << GRIS << " (" << visibles << " registros)" << RESET << "\n";
+    std::cout << "  " << TURQUESA << bordeSup << RESET << "\n";
+
+    std::cout << "  " << TURQUESA << "│ " << RESET << BLANCO << padDerecha("ID", cId)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("DNI", cDni)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Apellido y Nombre", cNom)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Matricula", cMat)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Especialidad", cEsp)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Telefono", cTel)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Estado", cEst)
+              << TURQUESA << " │" << RESET << "\n";
+    std::cout << "  " << TURQUESA << bordeMid << RESET << "\n";
+
     if (visibles == 0) {
-        std::cout << GRIS << "  (No hay medicos registrados para mostrar)\n" << RESET;
-        std::cout << CIAN << std::string(97, '-') << RESET << "\n";
+        size_t innerTotal = cId + cDni + cNom + cMat + cEsp + cTel + cEst + 6 * 3;
+        std::cout << "  " << TURQUESA << "│ " << RESET << GRIS
+                  << padCentrar("(No hay profesionales registrados para mostrar)", innerTotal)
+                  << RESET << TURQUESA << " │" << RESET << "\n";
+        std::cout << "  " << TURQUESA << bordeInf << RESET << "\n";
         return;
     }
-
-    std::cout << BLANCO << NEGRITA << std::left 
-              << std::setw(6)  << "ID" 
-              << std::setw(12) << "DNI" 
-              << std::setw(24) << "Apellido y Nombre" 
-              << std::setw(12) << "Matricula" 
-              << std::setw(20) << "Especialidad" 
-              << std::setw(13) << "Telefono" 
-              << std::setw(10) << "Estado" << RESET << "\n";
-    std::cout << CIAN << std::string(97, '-') << RESET << "\n";
 
     for (const auto& m : lista) {
         if (soloActivos && !m.isActivo()) continue;
         std::string nombreCompleto = m.getApellido() + ", " + m.getNombre();
-        std::cout << std::left 
-                  << std::setw(6)  << m.getId() 
-                  << std::setw(12) << m.getDni() 
-                  << std::setw(24) << (nombreCompleto.length() > 22 ? nombreCompleto.substr(0, 21) + "." : nombreCompleto)
-                  << std::setw(12) << m.getMatricula() 
-                  << std::setw(20) << (m.getEspecialidad().length() > 18 ? m.getEspecialidad().substr(0, 17) + "." : m.getEspecialidad())
-                  << std::setw(13) << m.getTelefono() 
-                  << (m.isActivo() ? VERDE + "Activo" : ROJO + "Baja") << RESET 
-                  << "\n";
+        std::string estCol = m.isActivo() ? (VERDE + "● Activo" + RESET) : (ROJO + "○ Baja" + RESET);
+
+        std::cout << "  " << TURQUESA << "│ " << RESET << AMARILLO << padDerecha(std::to_string(m.getId()), cId) << RESET
+                  << TURQUESA << " │ " << RESET << padDerecha(m.getDni(), cDni)
+                  << TURQUESA << " │ " << RESET << BLANCO << padDerecha(nombreCompleto, cNom) << RESET
+                  << TURQUESA << " │ " << RESET << padDerecha(m.getMatricula(), cMat)
+                  << TURQUESA << " │ " << RESET << AZUL << padDerecha(m.getEspecialidad(), cEsp) << RESET
+                  << TURQUESA << " │ " << RESET << padDerecha(m.getTelefono(), cTel)
+                  << TURQUESA << " │ " << RESET << padDerecha(estCol, cEst)
+                  << TURQUESA << " │" << RESET << "\n";
     }
-    std::cout << CIAN << std::string(97, '-') << RESET << "\n";
+    std::cout << "  " << TURQUESA << bordeInf << RESET << "\n";
+}
+
+void InterfazUI::mostrarTablaMedicosFiltrada(const std::string& especialidad) {
+    auto lista = servicio.obtenerMedicosPorEspecialidad(especialidad);
+    std::string titulo = especialidad.empty()
+        ? "TODOS LOS MEDICOS ACTIVOS DISPONIBLES"
+        : ("PROFESIONALES DISPONIBLES EN " + aMayusculasAscii(especialidad));
+
+    const size_t cId = 4, cDni = 10, cNom = 22, cMat = 10, cEsp = 17, cTel = 12, cEst = 9;
+    std::string bordeSup = "┌" + repetir("─", cId + 2) + "┬" + repetir("─", cDni + 2) + "┬" + repetir("─", cNom + 2)
+                         + "┬" + repetir("─", cMat + 2) + "┬" + repetir("─", cEsp + 2) + "┬" + repetir("─", cTel + 2)
+                         + "┬" + repetir("─", cEst + 2) + "┐";
+    std::string bordeMid = "├" + repetir("─", cId + 2) + "┼" + repetir("─", cDni + 2) + "┼" + repetir("─", cNom + 2)
+                         + "┼" + repetir("─", cMat + 2) + "┼" + repetir("─", cEsp + 2) + "┼" + repetir("─", cTel + 2)
+                         + "┼" + repetir("─", cEst + 2) + "┤";
+    std::string bordeInf = "└" + repetir("─", cId + 2) + "┴" + repetir("─", cDni + 2) + "┴" + repetir("─", cNom + 2)
+                         + "┴" + repetir("─", cMat + 2) + "┴" + repetir("─", cEsp + 2) + "┴" + repetir("─", cTel + 2)
+                         + "┴" + repetir("─", cEst + 2) + "┘";
+
+    std::cout << "  " << AMARILLO << NEGRITA << "▸ " << titulo << RESET
+              << GRIS << " (" << lista.size() << " disponibles)" << RESET << "\n";
+    std::cout << "  " << TURQUESA << bordeSup << RESET << "\n";
+
+    std::cout << "  " << TURQUESA << "│ " << RESET << BLANCO << padDerecha("ID", cId)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("DNI", cDni)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Apellido y Nombre", cNom)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Matricula", cMat)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Especialidad", cEsp)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Telefono", cTel)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Estado", cEst)
+              << TURQUESA << " │" << RESET << "\n";
+    std::cout << "  " << TURQUESA << bordeMid << RESET << "\n";
+
+    if (lista.empty()) {
+        size_t innerTotal = cId + cDni + cNom + cMat + cEsp + cTel + cEst + 6 * 3;
+        std::cout << "  " << TURQUESA << "│ " << RESET << GRIS
+                  << padCentrar("(No hay profesionales activos en esta especialidad)", innerTotal)
+                  << RESET << TURQUESA << " │" << RESET << "\n";
+        std::cout << "  " << TURQUESA << bordeInf << RESET << "\n";
+        return;
+    }
+
+    for (const auto& m : lista) {
+        std::string nombreCompleto = m.getApellido() + ", " + m.getNombre();
+        std::cout << "  " << TURQUESA << "│ " << RESET << AMARILLO << padDerecha(std::to_string(m.getId()), cId) << RESET
+                  << TURQUESA << " │ " << RESET << padDerecha(m.getDni(), cDni)
+                  << TURQUESA << " │ " << RESET << BLANCO << padDerecha(nombreCompleto, cNom) << RESET
+                  << TURQUESA << " │ " << RESET << padDerecha(m.getMatricula(), cMat)
+                  << TURQUESA << " │ " << RESET << AZUL << padDerecha(m.getEspecialidad(), cEsp) << RESET
+                  << TURQUESA << " │ " << RESET << padDerecha(m.getTelefono(), cTel)
+                  << TURQUESA << " │ " << RESET << VERDE << padDerecha("● Activo", cEst) << RESET
+                  << TURQUESA << " │" << RESET << "\n";
+    }
+    std::cout << "  " << TURQUESA << bordeInf << RESET << "\n";
 }
 
 void InterfazUI::mostrarTablaPacientes(const std::string& titulo, bool soloActivos) {
     const auto& lista = servicio.getPacientes();
-    std::cout << AMARILLO << "--- " << titulo << " ---" << RESET << "\n";
 
     int visibles = 0;
     for (const auto& p : lista) {
         if (!soloActivos || p.isActivo()) visibles++;
     }
 
+    const size_t cId = 4, cDni = 10, cNom = 22, cOs = 14, cAf = 13, cTel = 12, cEst = 9;
+    std::string bordeSup = "┌" + repetir("─", cId + 2) + "┬" + repetir("─", cDni + 2) + "┬" + repetir("─", cNom + 2)
+                         + "┬" + repetir("─", cOs + 2) + "┬" + repetir("─", cAf + 2) + "┬" + repetir("─", cTel + 2)
+                         + "┬" + repetir("─", cEst + 2) + "┐";
+    std::string bordeMid = "├" + repetir("─", cId + 2) + "┼" + repetir("─", cDni + 2) + "┼" + repetir("─", cNom + 2)
+                         + "┼" + repetir("─", cOs + 2) + "┼" + repetir("─", cAf + 2) + "┼" + repetir("─", cTel + 2)
+                         + "┼" + repetir("─", cEst + 2) + "┤";
+    std::string bordeInf = "└" + repetir("─", cId + 2) + "┴" + repetir("─", cDni + 2) + "┴" + repetir("─", cNom + 2)
+                         + "┴" + repetir("─", cOs + 2) + "┴" + repetir("─", cAf + 2) + "┴" + repetir("─", cTel + 2)
+                         + "┴" + repetir("─", cEst + 2) + "┘";
+
+    std::cout << "  " << AMARILLO << NEGRITA << "▸ " << titulo << RESET
+              << GRIS << " (" << visibles << " registros)" << RESET << "\n";
+    std::cout << "  " << TURQUESA << bordeSup << RESET << "\n";
+
+    std::cout << "  " << TURQUESA << "│ " << RESET << BLANCO << padDerecha("ID", cId)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("DNI", cDni)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Apellido y Nombre", cNom)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Obra Social", cOs)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Nro Afiliado", cAf)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Telefono", cTel)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Estado", cEst)
+              << TURQUESA << " │" << RESET << "\n";
+    std::cout << "  " << TURQUESA << bordeMid << RESET << "\n";
+
     if (visibles == 0) {
-        std::cout << GRIS << "  (No hay pacientes registrados para mostrar)\n" << RESET;
-        std::cout << CIAN << std::string(96, '-') << RESET << "\n";
+        size_t innerTotal = cId + cDni + cNom + cOs + cAf + cTel + cEst + 6 * 3;
+        std::cout << "  " << TURQUESA << "│ " << RESET << GRIS
+                  << padCentrar("(No hay pacientes registrados para mostrar)", innerTotal)
+                  << RESET << TURQUESA << " │" << RESET << "\n";
+        std::cout << "  " << TURQUESA << bordeInf << RESET << "\n";
         return;
     }
-
-    std::cout << BLANCO << NEGRITA << std::left 
-              << std::setw(6)  << "ID" 
-              << std::setw(12) << "DNI" 
-              << std::setw(24) << "Apellido y Nombre" 
-              << std::setw(15) << "Obra Social" 
-              << std::setw(16) << "Nro Afiliado" 
-              << std::setw(13) << "Telefono" 
-              << std::setw(10) << "Estado" << RESET << "\n";
-    std::cout << CIAN << std::string(96, '-') << RESET << "\n";
 
     for (const auto& p : lista) {
         if (soloActivos && !p.isActivo()) continue;
         std::string nombreCompleto = p.getApellido() + ", " + p.getNombre();
-        std::cout << std::left 
-                  << std::setw(6)  << p.getId() 
-                  << std::setw(12) << p.getDni() 
-                  << std::setw(24) << (nombreCompleto.length() > 22 ? nombreCompleto.substr(0, 21) + "." : nombreCompleto)
-                  << std::setw(15) << (p.getObraSocial().length() > 13 ? p.getObraSocial().substr(0, 12) + "." : p.getObraSocial())
-                  << std::setw(16) << p.getNumeroAfiliado() 
-                  << std::setw(13) << p.getTelefono() 
-                  << (p.isActivo() ? VERDE + "Activo" : ROJO + "Baja") << RESET 
-                  << "\n";
+        std::string estCol = p.isActivo() ? (VERDE + "● Activo" + RESET) : (ROJO + "○ Baja" + RESET);
+
+        std::cout << "  " << TURQUESA << "│ " << RESET << AMARILLO << padDerecha(std::to_string(p.getId()), cId) << RESET
+                  << TURQUESA << " │ " << RESET << padDerecha(p.getDni(), cDni)
+                  << TURQUESA << " │ " << RESET << BLANCO << padDerecha(nombreCompleto, cNom) << RESET
+                  << TURQUESA << " │ " << RESET << AZUL << padDerecha(p.getObraSocial(), cOs) << RESET
+                  << TURQUESA << " │ " << RESET << padDerecha(p.getNumeroAfiliado(), cAf)
+                  << TURQUESA << " │ " << RESET << padDerecha(p.getTelefono(), cTel)
+                  << TURQUESA << " │ " << RESET << padDerecha(estCol, cEst)
+                  << TURQUESA << " │" << RESET << "\n";
     }
-    std::cout << CIAN << std::string(96, '-') << RESET << "\n";
+    std::cout << "  " << TURQUESA << bordeInf << RESET << "\n";
 }
 
 void InterfazUI::mostrarTablaTurnos(const std::string& titulo) {
     auto lista = servicio.obtenerTurnosCronologicos();
-    std::cout << AMARILLO << "--- " << titulo << " ---" << RESET << "\n";
+
+    const size_t cId = 4, cFec = 10, cHor = 5, cEsp = 14, cMed = 15, cPac = 16, cEst = 11, cMot = 17;
+    std::string bordeSup = "┌" + repetir("─", cId + 2) + "┬" + repetir("─", cFec + 2) + "┬" + repetir("─", cHor + 2)
+                         + "┬" + repetir("─", cEsp + 2) + "┬" + repetir("─", cMed + 2) + "┬" + repetir("─", cPac + 2)
+                         + "┬" + repetir("─", cEst + 2) + "┬" + repetir("─", cMot + 2) + "┐";
+    std::string bordeMid = "├" + repetir("─", cId + 2) + "┼" + repetir("─", cFec + 2) + "┼" + repetir("─", cHor + 2)
+                         + "┼" + repetir("─", cEsp + 2) + "┼" + repetir("─", cMed + 2) + "┼" + repetir("─", cPac + 2)
+                         + "┼" + repetir("─", cEst + 2) + "┼" + repetir("─", cMot + 2) + "┤";
+    std::string bordeInf = "└" + repetir("─", cId + 2) + "┴" + repetir("─", cFec + 2) + "┴" + repetir("─", cHor + 2)
+                         + "┴" + repetir("─", cEsp + 2) + "┴" + repetir("─", cMed + 2) + "┴" + repetir("─", cPac + 2)
+                         + "┴" + repetir("─", cEst + 2) + "┴" + repetir("─", cMot + 2) + "┘";
+
+    std::cout << "  " << AMARILLO << NEGRITA << "▸ " << titulo << RESET
+              << GRIS << " (" << lista.size() << " turnos ordenados cronologicamente)" << RESET << "\n";
+    std::cout << "  " << TURQUESA << bordeSup << RESET << "\n";
+
+    std::cout << "  " << TURQUESA << "│ " << RESET << BLANCO << padDerecha("ID", cId)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Fecha", cFec)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Hora", cHor)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Especialidad", cEsp)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Profesional", cMed)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Paciente", cPac)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Estado", cEst)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Motivo", cMot)
+              << TURQUESA << " │" << RESET << "\n";
+    std::cout << "  " << TURQUESA << bordeMid << RESET << "\n";
 
     if (lista.empty()) {
-        std::cout << GRIS << "  (No hay turnos registrados en el sistema)\n" << RESET;
-        std::cout << CIAN << std::string(98, '-') << RESET << "\n";
+        size_t innerTotal = cId + cFec + cHor + cEsp + cMed + cPac + cEst + cMot + 7 * 3;
+        std::cout << "  " << TURQUESA << "│ " << RESET << GRIS
+                  << padCentrar("(No hay turnos registrados en la agenda)", innerTotal)
+                  << RESET << TURQUESA << " │" << RESET << "\n";
+        std::cout << "  " << TURQUESA << bordeInf << RESET << "\n";
         return;
     }
-
-    std::cout << BLANCO << NEGRITA << std::left 
-              << std::setw(6)  << "ID" 
-              << std::setw(12) << "Fecha" 
-              << std::setw(8)  << "Hora" 
-              << std::setw(22) << "Medico" 
-              << std::setw(24) << "Paciente" 
-              << std::setw(13) << "Estado" 
-              << "Motivo" << RESET << "\n";
-    std::cout << CIAN << std::string(98, '-') << RESET << "\n";
 
     for (const auto& t : lista) {
         Medico* m = servicio.buscarMedicoPorId(t.getIdMedico());
         Paciente* p = servicio.buscarPacientePorId(t.getIdPaciente());
 
+        std::string esp = (m ? m->getEspecialidad() : "-");
         std::string nombreMed = (m ? "Dr. " + m->getApellido() : "ID " + std::to_string(t.getIdMedico()));
         std::string nombrePac = (p ? p->getApellido() + ", " + p->getNombre() : "ID " + std::to_string(t.getIdPaciente()));
 
-        std::string colorEst = RESET;
-        if (t.getEstado() == "PENDIENTE") colorEst = AMARILLO;
-        else if (t.getEstado() == "ATENDIDO") colorEst = VERDE;
-        else if (t.getEstado() == "CANCELADO") colorEst = ROJO;
+        std::string estBadge;
+        if (t.getEstado() == "PENDIENTE")      estBadge = AMARILLO + "◔ PENDIENTE" + RESET;
+        else if (t.getEstado() == "ATENDIDO")  estBadge = VERDE + "✓ ATENDIDO" + RESET;
+        else if (t.getEstado() == "CANCELADO") estBadge = ROJO + "✕ CANCELADO" + RESET;
+        else                                   estBadge = t.getEstado();
 
-        std::cout << std::left 
-                  << std::setw(6)  << t.getIdTurno() 
-                  << std::setw(12) << t.getFecha() 
-                  << std::setw(8)  << t.getHora() 
-                  << std::setw(22) << (nombreMed.length() > 20 ? nombreMed.substr(0, 19) + "." : nombreMed)
-                  << std::setw(24) << (nombrePac.length() > 22 ? nombrePac.substr(0, 21) + "." : nombrePac)
-                  << colorEst << std::setw(13) << t.getEstado() << RESET
-                  << (t.getMotivo().length() > 20 ? t.getMotivo().substr(0, 19) + "." : t.getMotivo()) << "\n";
+        std::cout << "  " << TURQUESA << "│ " << RESET << AMARILLO << padDerecha(std::to_string(t.getIdTurno()), cId) << RESET
+                  << TURQUESA << " │ " << RESET << padDerecha(t.getFecha(), cFec)
+                  << TURQUESA << " │ " << RESET << CIAN << padDerecha(t.getHora(), cHor) << RESET
+                  << TURQUESA << " │ " << RESET << AZUL << padDerecha(esp, cEsp) << RESET
+                  << TURQUESA << " │ " << RESET << BLANCO << padDerecha(nombreMed, cMed) << RESET
+                  << TURQUESA << " │ " << RESET << padDerecha(nombrePac, cPac)
+                  << TURQUESA << " │ " << RESET << padDerecha(estBadge, cEst)
+                  << TURQUESA << " │ " << RESET << GRIS << padDerecha(t.getMotivo(), cMot) << RESET
+                  << TURQUESA << " │" << RESET << "\n";
     }
-    std::cout << CIAN << std::string(98, '-') << RESET << "\n";
+    std::cout << "  " << TURQUESA << bordeInf << RESET << "\n";
 }
 
-// ==========================================
-// MENU PRINCIPAL
-// ==========================================
+void InterfazUI::mostrarTablaUsuarios() {
+    const auto& lista = servicio.getUsuarios();
+    const size_t cId = 4, cUsr = 18, cNom = 28, cRol = 16, cEst = 12;
+
+    std::string bordeSup = "┌" + repetir("─", cId + 2) + "┬" + repetir("─", cUsr + 2) + "┬" + repetir("─", cNom + 2)
+                         + "┬" + repetir("─", cRol + 2) + "┬" + repetir("─", cEst + 2) + "┐";
+    std::string bordeMid = "├" + repetir("─", cId + 2) + "┼" + repetir("─", cUsr + 2) + "┼" + repetir("─", cNom + 2)
+                         + "┼" + repetir("─", cRol + 2) + "┼" + repetir("─", cEst + 2) + "┤";
+    std::string bordeInf = "└" + repetir("─", cId + 2) + "┴" + repetir("─", cUsr + 2) + "┴" + repetir("─", cNom + 2)
+                         + "┴" + repetir("─", cRol + 2) + "┴" + repetir("─", cEst + 2) + "┘";
+
+    std::cout << "  " << AMARILLO << NEGRITA << "▸ OPERADORES AUTORIZADOS DEL SISTEMA" << RESET << "\n";
+    std::cout << "  " << TURQUESA << bordeSup << RESET << "\n";
+    std::cout << "  " << TURQUESA << "│ " << RESET << BLANCO << padDerecha("ID", cId)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Usuario", cUsr)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Nombre Completo", cNom)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Rol", cRol)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Estado", cEst)
+              << TURQUESA << " │" << RESET << "\n";
+    std::cout << "  " << TURQUESA << bordeMid << RESET << "\n";
+
+    for (const auto& u : lista) {
+        std::string estCol = u.isActivo() ? (VERDE + "● Activo" + RESET) : (ROJO + "○ Inactivo" + RESET);
+        std::string rolCol = (u.getRol() == "ADMINISTRADOR") ? (MAGENTA + u.getRol() + RESET) : (AZUL + u.getRol() + RESET);
+        std::cout << "  " << TURQUESA << "│ " << RESET << AMARILLO << padDerecha(std::to_string(u.getId()), cId) << RESET
+                  << TURQUESA << " │ " << RESET << BLANCO << padDerecha(u.getUsername(), cUsr) << RESET
+                  << TURQUESA << " │ " << RESET << padDerecha(u.getNombreCompleto(), cNom)
+                  << TURQUESA << " │ " << RESET << padDerecha(rolCol, cRol)
+                  << TURQUESA << " │ " << RESET << padDerecha(estCol, cEst)
+                  << TURQUESA << " │" << RESET << "\n";
+    }
+    std::cout << "  " << TURQUESA << bordeInf << RESET << "\n";
+}
+
+// ============================================================================
+// MENU PRINCIPAL (CON LOGIN Y REINGRESO POR CIERRE DE SESION)
+// ============================================================================
 
 void InterfazUI::ejecutar() {
-    int opcion = -1;
-    do {
-        imprimirBanner("MENU PRINCIPAL");
-        std::cout << "  " << AMARILLO << "[1]" << RESET << " Modulo de Medicos\n";
-        std::cout << "  " << AMARILLO << "[2]" << RESET << " Modulo de Pacientes\n";
-        std::cout << "  " << AMARILLO << "[3]" << RESET << " Asignacion y Control de Turnos\n";
-        std::cout << "  " << AMARILLO << "[4]" << RESET << " Reportes y Estadisticas del Sistema\n";
-        std::cout << "  " << ROJO << "[0]" << RESET << " Salir y Guardar Cambios\n";
-        std::cout << CIAN << "----------------------------------------------------------------------------------------\n" << RESET;
-        opcion = leerEntero("Seleccione una opcion [0-4]: ", 0, 4);
+    bool salirApp = false;
 
-        switch (opcion) {
-            case 1: menuMedicos(); break;
-            case 2: menuPacientes(); break;
-            case 3: menuTurnos(); break;
-            case 4: menuReportes(); break;
-            case 0:
-                std::cout << "\n" << VERDE << "[+] Guardando informacion y sincronizando registros en disco..." << RESET << "\n";
-                servicio.guardarDatos();
-                std::cout << VERDE << "[+] Datos guardados exitosamente. Hasta luego!\n" << RESET;
-                break;
+    while (!salirApp) {
+        if (!sesionActiva) {
+            if (!vistaLogin()) {
+                return;
+            }
         }
-    } while (opcion != 0);
+
+        int opcion = -1;
+        do {
+            imprimirBanner("PANEL PRINCIPAL");
+            imprimirPanelIndicadores();
+
+            std::cout << "  " << TURQUESA << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+            imprimirLineaCaja(CIAN + NEGRITA + "MODULOS DEL SISTEMA" + RESET);
+            std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+            imprimirOpcionMenu("1", "Staff Medico", "Altas, modificaciones, bajas logicas y especialidades");
+            imprimirOpcionMenu("2", "Padron de Pacientes", "Registro, obras sociales, afiliados y busquedas");
+            imprimirOpcionMenu("3", "Agenda y Turnos", "Reserva por especialidad, tickets y arbol cronologico");
+            imprimirOpcionMenu("4", "Reportes y Estadisticas", "Listados por fecha/medico/paciente y exportacion");
+            imprimirOpcionMenu("5", "Seguridad y Sesion", "Cambiar contrasena, operadores y cerrar sesion", MAGENTA);
+            std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+            imprimirOpcionMenu("0", "Guardar y Salir", "Resguardar toda la informacion y cerrar el programa", ROJO);
+            std::cout << "  " << TURQUESA << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n\n";
+
+            imprimirBarraAtajos("Ingrese el numero del modulo [0-5]  •  [ESC] Guardar y salir");
+            opcion = leerEntero("  " + CIAN + "▸ " + BLANCO + "Seleccione una opcion [0-5]: " + RESET, 0, 5);
+
+            switch (opcion) {
+                case 1: menuMedicos(); break;
+                case 2: menuPacientes(); break;
+                case 3: menuTurnos(); break;
+                case 4: menuReportes(); break;
+                case 5:
+                    menuSeguridad();
+                    if (!sesionActiva) {
+                        opcion = -2; // Rompemos el bucle para volver a la pantalla de Login
+                    }
+                    break;
+                case 0:
+                    servicio.guardarDatos();
+                    imprimirMensajeExito("Todos los datos y la estructura del arbol fueron guardados en disco. Hasta luego!");
+                    salirApp = true;
+                    break;
+            }
+        } while (opcion != 0 && sesionActiva);
+    }
 }
 
-// ==========================================
+// ============================================================================
+// SEGURIDAD Y GESTION DE SESION
+// ============================================================================
+
+void InterfazUI::menuSeguridad() {
+    int opc = -1;
+    bool esAdmin = (usuarioActual.getRol() == "ADMINISTRADOR");
+    int maxOpc = esAdmin ? 5 : 2;
+
+    do {
+        imprimirBanner("SEGURIDAD Y SESION");
+
+        std::cout << "  " << TURQUESA << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+        imprimirLineaCaja(CIAN + NEGRITA + "CUENTA ACTIVA: " + BLANCO + usuarioActual.getUsername() +
+                          GRIS + " (" + usuarioActual.getNombreCompleto() + " - " + usuarioActual.getRol() + ")" + RESET);
+        std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+        imprimirOpcionMenu("1", "Cambiar mi contrasena", "Actualizar la clave de acceso de la sesion actual");
+        imprimirOpcionMenu("2", "Cerrar sesion", "Salir de la cuenta actual y volver al inicio de sesion", AMARILLO);
+        if (esAdmin) {
+            std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+            imprimirLineaCaja(MAGENTA + NEGRITA + "ADMINISTRACION DE OPERADORES (Solo Administrador)" + RESET);
+            imprimirOpcionMenu("3", "Listar operadores", "Consultar todas las cuentas registradas y su estado", MAGENTA);
+            imprimirOpcionMenu("4", "Crear nuevo operador", "Dar de alta una nueva cuenta de recepcion o admin", MAGENTA);
+            imprimirOpcionMenu("5", "Habilitar / Deshabilitar", "Activar o bloquear el acceso de un operador", MAGENTA);
+        }
+        std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+        imprimirOpcionMenu("0", "Volver al panel principal", "Regresar al menu principal", ROJO);
+        std::cout << "  " << TURQUESA << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n\n";
+
+        imprimirBarraAtajos();
+        opc = leerEntero("  " + CIAN + "▸ " + BLANCO + "Seleccione una opcion [0-" + std::to_string(maxOpc) + "]: " + RESET, 0, maxOpc);
+
+        switch (opc) {
+            case 1: vistaCambiarContrasena(); break;
+            case 2:
+                if (confirmarAccion("  " + AMARILLO + "¿Confirma que desea cerrar la sesion actual?" + RESET)) {
+                    servicio.guardarDatos();
+                    sesionActiva = false;
+                    imprimirMensajeAviso("Sesion cerrada correctamente. Redirigiendo a la pantalla de acceso...");
+                    pausar();
+                    return;
+                }
+                break;
+            case 3: if (esAdmin) vistaListarUsuarios(); break;
+            case 4: if (esAdmin) vistaAltaUsuario(); break;
+            case 5: if (esAdmin) vistaCambiarEstadoUsuario(); break;
+        }
+    } while (opc != 0 && sesionActiva);
+}
+
+void InterfazUI::vistaCambiarContrasena() {
+    imprimirBanner("CAMBIO DE CONTRASENA");
+    imprimirBarraAtajos("Ingrese 0 o presione [ESC] en cualquier paso para cancelar");
+
+    std::string actual = leerContrasena("  ▸ Contrasena actual (o 0/ESC para cancelar): ", true);
+    if (actual == "0") return;
+
+    std::string nueva = leerContrasena("  ▸ Nueva contrasena (4 a 32 caracteres, sin espacios): ", true);
+    if (nueva == "0") return;
+
+    std::string confirmar = leerContrasena("  ▸ Repita la nueva contrasena: ", true);
+    if (confirmar == "0") return;
+
+    if (nueva != confirmar) {
+        imprimirMensajeError("Las contrasenas nuevas no coinciden. No se realizaron cambios.");
+        pausar();
+        return;
+    }
+
+    try {
+        servicio.cambiarContrasena(usuarioActual.getUsername(), actual, nueva);
+        imprimirMensajeExito("Su contrasena se actualizo y resguardo correctamente.");
+    } catch (const ClinicaException& e) {
+        imprimirMensajeError(e.what());
+    }
+    pausar();
+}
+
+void InterfazUI::vistaListarUsuarios() {
+    imprimirBanner("OPERADORES REGISTRADOS");
+    mostrarTablaUsuarios();
+    pausar();
+}
+
+void InterfazUI::vistaAltaUsuario() {
+    imprimirBanner("ALTA DE NUEVO OPERADOR");
+    imprimirBarraAtajos("Complete los datos del nuevo operador  •  [0] o [ESC] para cancelar");
+
+    std::string username;
+    while (true) {
+        username = leerUsuario("  ▸ Nombre de usuario (ej: m.lopez, recepcion2): ", true);
+        if (username == "0") return;
+        if (servicio.buscarUsuarioPorUsername(username) != nullptr) {
+            std::cout << "  " << ROJO << "[✕] El usuario '" << username << "' ya existe. Elija otro nombre." << RESET << "\n";
+        } else {
+            break;
+        }
+    }
+
+    std::string nombre = leerNombreOApellido("  ▸ Nombre y Apellido del operador: ", true);
+    if (nombre == "0") return;
+
+    std::cout << "\n  " << BLANCO << "Seleccione el perfil de acceso:" << RESET << "\n";
+    std::cout << "    " << AMARILLO << "[1]" << RESET << " RECEPCION     " << GRIS << "(Gestion de medicos, pacientes, turnos y reportes)\n" << RESET;
+    std::cout << "    " << MAGENTA << "[2]" << RESET << " ADMINISTRADOR " << GRIS << "(Acceso total + gestion de operadores)\n" << RESET;
+    std::cout << "    " << ROJO << "[0]" << RESET << " Cancelar\n\n";
+    int rolOpc = leerEntero("  ▸ Perfil [0-2]: ", 0, 2);
+    if (rolOpc == 0) return;
+    std::string rol = (rolOpc == 2) ? "ADMINISTRADOR" : "RECEPCION";
+
+    std::string clave = leerContrasena("  ▸ Contrasena inicial (4 a 32 caracteres): ", true);
+    if (clave == "0") return;
+
+    std::string clave2 = leerContrasena("  ▸ Confirme la contrasena: ", true);
+    if (clave2 == "0") return;
+
+    if (clave != clave2) {
+        imprimirMensajeError("Las contrasenas ingresadas no coinciden. Operacion cancelada.");
+        pausar();
+        return;
+    }
+
+    try {
+        servicio.agregarUsuario(username, clave, nombre, rol);
+        imprimirMensajeExito("Operador '" + username + "' (" + rol + ") creado exitosamente.");
+    } catch (const ClinicaException& e) {
+        imprimirMensajeError(e.what());
+    }
+    pausar();
+}
+
+void InterfazUI::vistaCambiarEstadoUsuario() {
+    imprimirBanner("HABILITAR / DESHABILITAR OPERADOR");
+    mostrarTablaUsuarios();
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del operador a modificar  •  [0] o [ESC] para volver atras");
+
+    int id = 0;
+    Usuario* u = nullptr;
+    while (true) {
+        id = leerEntero("  ▸ ID de operador (o 0/ESC para volver): ", 0, 99999);
+        if (id == 0) return;
+        u = servicio.buscarUsuarioPorId(id);
+        if (!u) {
+            std::cout << "  " << ROJO << "[✕] No existe ningun operador con el ID " << id << "." << RESET << "\n";
+        } else {
+            break;
+        }
+    }
+
+    bool nuevoEstado = !u->isActivo();
+    std::string accion = nuevoEstado ? "HABILITAR" : "DESHABILITAR";
+    if (confirmarAccion("  ¿Confirma que desea " + accion + " al usuario '" + u->getUsername() + "'?")) {
+        try {
+            servicio.cambiarEstadoUsuario(id, nuevoEstado, usuarioActual.getUsername());
+            imprimirMensajeExito("La cuenta '" + u->getUsername() + "' paso a estado " + (nuevoEstado ? "ACTIVO." : "INACTIVO."));
+        } catch (const ClinicaException& e) {
+            imprimirMensajeError(e.what());
+        }
+    } else {
+        imprimirMensajeAviso("Operacion cancelada por el usuario.");
+    }
+    pausar();
+}
+
+// ============================================================================
 // SECCION DE MEDICOS
-// ==========================================
+// ============================================================================
 
 void InterfazUI::menuMedicos() {
     int opc = -1;
     do {
-        imprimirBanner("GESTION DE MEDICOS");
-        std::cout << "  " << AMARILLO << "[1]" << RESET << " Dar de alta nuevo medico\n";
-        std::cout << "  " << AMARILLO << "[2]" << RESET << " Modificar datos de contacto o especialidad\n";
-        std::cout << "  " << AMARILLO << "[3]" << RESET << " Dar de baja logica a un medico\n";
-        std::cout << "  " << AMARILLO << "[4]" << RESET << " Reactivar medico dado de baja\n";
-        std::cout << "  " << AMARILLO << "[5]" << RESET << " Listar medicos registrados\n";
-        std::cout << "  " << AMARILLO << "[6]" << RESET << " Buscar medico por DNI o ID\n";
-        std::cout << "  " << ROJO << "[0]" << RESET << " Volver al menu principal\n";
-        std::cout << CIAN << "----------------------------------------------------------------------------------------\n" << RESET;
-        opc = leerEntero("Seleccione una opcion [0-6]: ", 0, 6);
+        imprimirBanner("MODULO DE STAFF MEDICO");
+
+        std::cout << "  " << TURQUESA << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+        imprimirLineaCaja(CIAN + NEGRITA + "GESTION DE PROFESIONALES" + RESET);
+        std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+        imprimirOpcionMenu("1", "Registrar nuevo medico", "Alta con validacion en tiempo real de DNI y matricula");
+        imprimirOpcionMenu("2", "Modificar datos de medico", "Actualizar telefono, matricula o especialidad medica");
+        imprimirOpcionMenu("3", "Baja logica de medico", "Desactivar profesional sin perder historial de turnos");
+        imprimirOpcionMenu("4", "Reactivar medico", "Habilitar nuevamente a un profesional dado de baja");
+        imprimirOpcionMenu("5", "Listar staff completo", "Visualizar nomina completa de medicos activos y de baja");
+        imprimirOpcionMenu("6", "Buscar medico", "Localizar ficha profesional por ID interno o DNI");
+        std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+        imprimirOpcionMenu("0", "Volver al panel principal", "Regresar al menu principal", ROJO);
+        std::cout << "  " << TURQUESA << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n\n";
+
+        imprimirBarraAtajos();
+        opc = leerEntero("  " + CIAN + "▸ " + BLANCO + "Seleccione una opcion [0-6]: " + RESET, 0, 6);
 
         switch (opc) {
             case 1: vistaAltaMedico(); break;
@@ -212,314 +768,294 @@ void InterfazUI::menuMedicos() {
 }
 
 void InterfazUI::vistaAltaMedico() {
-    imprimirBanner("ALTA DE MEDICO");
-    std::cout << "Complete los siguientes datos del profesional:\n\n";
+    imprimirBanner("ALTA DE NUEVO PROFESIONAL");
+    imprimirBarraAtajos("Complete los datos del medico paso a paso  •  [0] o [ESC] para cancelar");
 
-    // 1. Validacion de DNI en tiempo real (evita sorpresas al final)
+    // 1. Validacion de DNI en tiempo real
     std::string dni;
     while (true) {
-        dni = leerDNI("Ingrese DNI (sin puntos, o 0 para cancelar): ", true);
+        dni = leerDNI("  ▸ DNI (7 u 8 digitos sin puntos): ", true);
         if (dni == "0") {
-            std::cout << "\nOperacion cancelada.\n";
+            imprimirMensajeAviso("Operacion cancelada.");
             pausar();
             return;
         }
 
         Medico* existente = servicio.buscarMedicoPorDni(dni);
         if (existente != nullptr) {
-            std::cout << " " << ROJO << "[!] El DNI " << dni << " ya pertenece a un medico registrado en el sistema (" 
-                      << "Dr/a. " << existente->getApellido() << ", " << existente->getNombre() 
-                      << " - Estado: " << (existente->isActivo() ? "Activo" : "Baja logica") << ").\n"
-                      << "     Ingrese un DNI diferente o 0 para cancelar.\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] El DNI " << dni << " ya pertenece a Dr/a. "
+                      << existente->getApellido() << ", " << existente->getNombre()
+                      << " (" << (existente->isActivo() ? "Activo" : "Baja logica") << "). Ingrese otro DNI.\n" << RESET;
         } else {
             break;
         }
     }
 
-    std::string nombre = leerNombreOApellido("Ingrese Nombre (o 0 para cancelar): ", true);
-    if (nombre == "0") {
-        std::cout << "\nOperacion cancelada.\n";
-        pausar();
-        return;
-    }
+    std::string nombre = leerNombreOApellido("  ▸ Nombre (solo letras): ", true);
+    if (nombre == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
-    std::string apellido = leerNombreOApellido("Ingrese Apellido (o 0 para cancelar): ", true);
-    if (apellido == "0") {
-        std::cout << "\nOperacion cancelada.\n";
-        pausar();
-        return;
-    }
+    std::string apellido = leerNombreOApellido("  ▸ Apellido (solo letras): ", true);
+    if (apellido == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
-    std::string telefono = leerTelefono("Ingrese Telefono de contacto (ej: 1144556677 o 2234388758, o 0 para cancelar): ", true);
-    if (telefono == "0") {
-        std::cout << "\nOperacion cancelada.\n";
-        pausar();
-        return;
-    }
+    std::string telefono = leerTelefono("  ▸ Telefono de contacto (ej: 1144556677): ", true);
+    if (telefono == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
     // 2. Validacion de Matricula en tiempo real
     std::string matricula;
     while (true) {
-        matricula = leerMatricula("Ingrese Nro de Matricula (ej: MN-45120 o MP-38902, o 0 para cancelar): ", true);
-        if (matricula == "0") {
-            std::cout << "\nOperacion cancelada.\n";
-            pausar();
-            return;
-        }
+        matricula = leerMatricula("  ▸ Matricula profesional (ej: MN-45120 o MP-38902): ", true);
+        if (matricula == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
         Medico* existenteMat = servicio.buscarMedicoPorMatricula(matricula);
         if (existenteMat != nullptr) {
-            std::cout << " " << ROJO << "[!] La matricula " << matricula << " ya pertenece a otro profesional registrado (Dr/a. " 
-                      << existenteMat->getApellido() << "). Ingrese una matricula diferente o 0 para cancelar.\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] La matricula " << matricula
+                      << " ya pertenece a Dr/a. " << existenteMat->getApellido() << ". Ingrese una diferente.\n" << RESET;
         } else {
             break;
         }
     }
 
-    std::string especialidad = leerEspecialidad("Ingrese Especialidad (ej: Cardiologia, Pediatria, o 0 para cancelar): ", true);
-    if (especialidad == "0") {
-        std::cout << "\nOperacion cancelada.\n";
-        pausar();
-        return;
+    // Mostrar referencia de especialidades ya existentes en la clinica
+    auto esps = servicio.obtenerEspecialidadesDisponibles();
+    if (!esps.empty()) {
+        std::cout << "\n  " << GRIS << "Especialidades actuales en la clinica: ";
+        for (size_t i = 0; i < esps.size(); ++i) {
+            std::cout << AZUL << esps[i] << GRIS << (i + 1 < esps.size() ? ", " : "");
+        }
+        std::cout << RESET << "\n";
     }
+
+    std::string especialidad = leerEspecialidad("  ▸ Especialidad medica (ej: Cardiologia, Pediatria): ", true);
+    if (especialidad == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
     try {
         servicio.agregarMedico(dni, nombre, apellido, telefono, matricula, especialidad);
-        std::cout << "\n" << VERDE << "[OK] El profesional fue registrado exitosamente en el sistema." << RESET << "\n";
+        imprimirMensajeExito("Profesional Dr/a. " + apellido + ", " + nombre + " (" + especialidad + ") registrado exitosamente.");
     } catch (const ClinicaException& e) {
-        std::cout << "\n" << ROJO << "[ERROR] " << e.what() << RESET << "\n";
+        imprimirMensajeError(e.what());
     }
 
     pausar();
 }
 
 void InterfazUI::vistaModificarMedico() {
-    imprimirBanner("MODIFICACION DE MEDICO");
-    mostrarTablaMedicos("HISTORIAL DE MEDICOS REGISTRADOS");
-    std::cout << GRIS << "  -> Ingrese el ID del medico a modificar, o ingrese " << AMARILLO << "0" << GRIS << " para volver atras / cancelar.\n\n" << RESET;
+    imprimirBanner("MODIFICACION DE PROFESIONAL");
+    mostrarTablaMedicos("STAFF MEDICO REGISTRADO");
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del medico a modificar  •  [0] o [ESC] para volver atras");
 
     int id = 0;
     Medico* m = nullptr;
     while (true) {
-        id = leerEntero("Ingrese el ID del medico a modificar (o 0 para volver atras): ", 0, 99999);
-        if (id == 0) {
-            std::cout << "\nOperacion cancelada. Regresando al menu...\n";
-            pausar();
-            return;
-        }
+        id = leerEntero("  ▸ ID del medico (o 0/ESC para volver): ", 0, 99999);
+        if (id == 0) return;
 
         m = servicio.buscarMedicoPorId(id);
         if (!m) {
-            std::cout << " " << ROJO << "[!] No existe ningun medico con el ID " << id << ". Ingrese un ID valido de la lista superior (o 0 para volver atras).\n\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] No existe ningun medico con el ID " << id << ". Verifique la tabla superior.\n" << RESET;
         } else {
             break;
         }
     }
 
-    std::cout << "\nDatos actuales del profesional:\n";
+    std::cout << "\n";
     m->mostrarDatos();
 
     if (!m->isActivo()) {
-        std::cout << "\n" << AMARILLO << "[!] AVISO: El profesional se encuentra actualmente en BAJA LOGICA." << RESET << "\n";
-        if (!confirmarAccion("Desea modificar sus datos igualmente?")) {
-            std::cout << "\nOperacion cancelada.\n";
-            pausar();
+        imprimirMensajeAviso("El profesional se encuentra actualmente en BAJA LOGICA.");
+        if (!confirmarAccion("  ¿Desea modificar sus datos de todas formas?")) {
             return;
         }
     }
 
-    std::cout << "\nIngrese los nuevos datos a actualizar:\n";
-    std::string nuevoTel = leerTelefono("Nuevo Telefono (ej: 1144556677 o 2234388758): ");
-    
-    // Validacion de matricula en tiempo real para modificacion (evita colisiones con otros medicos)
+    std::cout << "\n  " << CIAN << NEGRITA << "Ingrese los nuevos datos (0 o ESC para cancelar):" << RESET << "\n";
+    std::string nuevoTel = leerTelefono("  ▸ Nuevo Telefono (ej: 1144556677): ", true);
+    if (nuevoTel == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+
     std::string nuevaMat;
     while (true) {
-        nuevaMat = leerMatricula("Nueva Matricula (ej: MN-45120 o MP-38902): ");
+        nuevaMat = leerMatricula("  ▸ Nueva Matricula (ej: MN-45120 o MP-38902): ", true);
+        if (nuevaMat == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+
         Medico* existenteMat = servicio.buscarMedicoPorMatricula(nuevaMat);
         if (existenteMat != nullptr && existenteMat->getId() != id) {
-            std::cout << " " << ROJO << "[!] La matricula " << nuevaMat << " ya pertenece a otro profesional registrado (Dr/a. " 
-                      << existenteMat->getApellido() << "). Ingrese una matricula diferente.\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] La matricula " << nuevaMat
+                      << " ya pertenece a Dr/a. " << existenteMat->getApellido() << ". Ingrese otra.\n" << RESET;
         } else {
             break;
         }
     }
 
-    std::string nuevaEsp = leerEspecialidad("Nueva Especialidad (ej: Cardiologia, Pediatria): ");
+    std::string nuevaEsp = leerEspecialidad("  ▸ Nueva Especialidad (ej: Cardiologia, Pediatria): ", true);
+    if (nuevaEsp == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
     try {
         servicio.modificarMedico(id, nuevoTel, nuevaMat, nuevaEsp);
-        std::cout << "\n" << VERDE << "[OK] Los datos del medico se actualizaron correctamente." << RESET << "\n";
+        imprimirMensajeExito("Datos del profesional actualizados correctamente.");
     } catch (const ClinicaException& e) {
-        std::cout << "\n" << ROJO << "[ERROR] " << e.what() << RESET << "\n";
+        imprimirMensajeError(e.what());
     }
 
     pausar();
 }
 
 void InterfazUI::vistaBajaMedico() {
-    imprimirBanner("BAJA LOGICA DE MEDICO");
-    mostrarTablaMedicos("HISTORIAL DE MEDICOS REGISTRADOS");
-    std::cout << GRIS << "  -> Ingrese el ID del medico a dar de baja, o ingrese " << AMARILLO << "0" << GRIS << " para volver atras / cancelar.\n\n" << RESET;
+    imprimirBanner("BAJA LOGICA DE PROFESIONAL");
+    mostrarTablaMedicos("STAFF MEDICO REGISTRADO");
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del medico a dar de baja  •  [0] o [ESC] para volver atras");
 
     int id = 0;
     Medico* m = nullptr;
     while (true) {
-        id = leerEntero("Ingrese el ID del medico a dar de baja (o 0 para volver atras): ", 0, 99999);
-        if (id == 0) {
-            std::cout << "\nOperacion cancelada. Regresando al menu...\n";
-            pausar();
-            return;
-        }
+        id = leerEntero("  ▸ ID del medico (o 0/ESC para volver): ", 0, 99999);
+        if (id == 0) return;
 
         m = servicio.buscarMedicoPorId(id);
         if (!m) {
-            std::cout << " " << ROJO << "[!] No existe ningun medico con el ID " << id << ". Ingrese un ID valido de la lista superior (o 0 para volver atras).\n\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] No existe ningun medico con el ID " << id << ".\n" << RESET;
         } else {
             break;
         }
     }
 
-    std::cout << "\nDatos del profesional seleccionado:\n";
+    std::cout << "\n";
     m->mostrarDatos();
 
-    // Comprobacion preventiva en tiempo real: Si ya esta de baja, no pedimos confirmacion inutil
     if (!m->isActivo()) {
-        std::cout << "\n" << AMARILLO << NEGRITA 
-                  << "[!] AVISO: El Dr/a. " << m->getApellido() 
-                  << " YA SE ENCUENTRA DADO DE BAJA LOGICA en el sistema." << RESET << "\n";
-        std::cout << "    Actualmente su estado es inactivo y no puede recibir turnos.\n";
-        std::cout << "    Si desea volver a habilitarlo, utilice la opcion 'Reactivar medico'.\n";
+        imprimirMensajeAviso("Dr/a. " + m->getApellido() + " ya se encuentra en BAJA LOGICA. Use 'Reactivar medico' si desea habilitarlo.");
         pausar();
         return;
     }
 
-    if (confirmarAccion("\nEsta seguro que desea dar de baja logica a este profesional?")) {
+    if (confirmarAccion("\n  ¿Confirma aplicar la baja logica a Dr/a. " + m->getApellido() + "?")) {
         try {
             servicio.bajaLogicaMedico(id);
-            std::cout << "\n" << VERDE << "[OK] Se aplico la baja logica exitosamente al Dr/a. " 
-                      << m->getApellido() << ". El profesional ya no recibira nuevos turnos." << RESET << "\n";
+            imprimirMensajeExito("Baja logica aplicada a Dr/a. " + m->getApellido() + ". Ya no podra recibir nuevos turnos.");
         } catch (const ClinicaException& e) {
-            std::cout << "\n" << ROJO << "[ERROR] " << e.what() << RESET << "\n";
+            imprimirMensajeError(e.what());
         }
     } else {
-        std::cout << "\nOperacion cancelada por el usuario.\n";
+        imprimirMensajeAviso("Operacion cancelada.");
     }
 
     pausar();
 }
 
 void InterfazUI::vistaReactivarMedico() {
-    imprimirBanner("REACTIVACION DE MEDICO");
-    mostrarTablaMedicos("HISTORIAL DE MEDICOS REGISTRADOS");
-    std::cout << GRIS << "  -> Ingrese el ID del medico a reactivar, o ingrese " << AMARILLO << "0" << GRIS << " para volver atras / cancelar.\n\n" << RESET;
+    imprimirBanner("REACTIVACION DE PROFESIONAL");
+    mostrarTablaMedicos("STAFF MEDICO REGISTRADO");
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del medico a reactivar  •  [0] o [ESC] para volver atras");
 
     int id = 0;
     Medico* m = nullptr;
     while (true) {
-        id = leerEntero("Ingrese el ID del medico a reactivar (o 0 para volver atras): ", 0, 99999);
-        if (id == 0) {
-            std::cout << "\nOperacion cancelada. Regresando al menu...\n";
-            pausar();
-            return;
-        }
+        id = leerEntero("  ▸ ID del medico (o 0/ESC para volver): ", 0, 99999);
+        if (id == 0) return;
 
         m = servicio.buscarMedicoPorId(id);
         if (!m) {
-            std::cout << " " << ROJO << "[!] No existe ningun medico con el ID " << id << ". Ingrese un ID valido de la lista superior (o 0 para volver atras).\n\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] No existe ningun medico con el ID " << id << ".\n" << RESET;
         } else {
             break;
         }
     }
 
-    std::cout << "\nDatos del profesional seleccionado:\n";
+    std::cout << "\n";
     m->mostrarDatos();
 
-    // Comprobacion preventiva en tiempo real: Si ya esta activo, avisar y no hacer confirmacion redundante
     if (m->isActivo()) {
-        std::cout << "\n" << AMARILLO << NEGRITA 
-                  << "[!] AVISO: El Dr/a. " << m->getApellido() 
-                  << " YA SE ENCUENTRA ACTIVO en el sistema." << RESET << "\n";
-        std::cout << "    No requiere reactivacion porque ya esta habilitado para atender turnos.\n";
+        imprimirMensajeAviso("Dr/a. " + m->getApellido() + " ya se encuentra ACTIVO en el sistema.");
         pausar();
         return;
     }
 
-    if (confirmarAccion("\nConfirma que desea reactivar a este profesional?")) {
+    if (confirmarAccion("\n  ¿Confirma reactivar a Dr/a. " + m->getApellido() + "?")) {
         try {
             servicio.reactivarMedico(id);
-            std::cout << "\n" << VERDE << "[OK] El profesional Dr/a. " << m->getApellido() 
-                      << " ha sido reactivado y vuelve a estar disponible para turnos." << RESET << "\n";
+            imprimirMensajeExito("Dr/a. " + m->getApellido() + " fue reactivado y vuelve a estar disponible en agenda.");
         } catch (const ClinicaException& e) {
-            std::cout << "\n" << ROJO << "[ERROR] " << e.what() << RESET << "\n";
+            imprimirMensajeError(e.what());
         }
     } else {
-        std::cout << "\nOperacion cancelada por el usuario.\n";
+        imprimirMensajeAviso("Operacion cancelada.");
     }
 
     pausar();
 }
 
 void InterfazUI::vistaListarMedicos() {
-    imprimirBanner("LISTADO DE MEDICOS REGISTRADOS");
+    imprimirBanner("NOMINA COMPLETA DE PROFESIONALES");
     mostrarTablaMedicos("HISTORIAL COMPLETO DE MEDICOS", false);
     pausar();
 }
 
 void InterfazUI::vistaBuscarMedico() {
-    imprimirBanner("BUSQUEDA DE MEDICO");
-    std::cout << "  [1] Buscar por ID interno\n";
-    std::cout << "  [2] Buscar por numero de DNI\n";
-    std::cout << "  [0] Volver\n";
-    int opc = leerEntero("Opcion [0-2]: ", 0, 2);
+    imprimirBanner("BUSQUEDA DE PROFESIONAL");
+    std::cout << "  " << TURQUESA << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+    imprimirOpcionMenu("1", "Buscar por ID interno", "Ver tabla y seleccionar por numero identificador");
+    imprimirOpcionMenu("2", "Buscar por numero de DNI", "Consulta directa por documento sin puntos");
+    imprimirOpcionMenu("0", "Volver atras", "Regresar al modulo de medicos", ROJO);
+    std::cout << "  " << TURQUESA << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n\n";
+
+    int opc = leerEntero("  ▸ Seleccione criterio [0-2]: ", 0, 2);
     if (opc == 0) return;
 
     Medico* m = nullptr;
     if (opc == 1) {
-        mostrarTablaMedicos("HISTORIAL DISPONIBLE", false);
-        int id = 0;
+        std::cout << "\n";
+        mostrarTablaMedicos("NOMINA DISPONIBLE", false);
         while (true) {
-            id = leerEntero("\nIngrese ID (o 0 para volver): ", 0, 99999);
+            int id = leerEntero("\n  ▸ Ingrese ID (o 0/ESC para volver): ", 0, 99999);
             if (id == 0) return;
             m = servicio.buscarMedicoPorId(id);
             if (!m) {
-                std::cout << " " << ROJO << "[!] No existe ningun medico con el ID " << id << ". Intente nuevamente o 0 para volver.\n" << RESET;
+                std::cout << "  " << ROJO << "[✕] No existe ningun medico con el ID " << id << ".\n" << RESET;
             } else {
                 break;
             }
         }
     } else {
-        std::string dni = leerDNI("Ingrese DNI (o 0 para volver): ", true);
+        std::string dni = leerDNI("\n  ▸ Ingrese DNI sin puntos (o 0/ESC para volver): ", true);
         if (dni == "0") return;
         m = servicio.buscarMedicoPorDni(dni);
     }
 
     if (m) {
-        std::cout << "\n" << VERDE << "Resultado de la busqueda:" << RESET << "\n";
+        std::cout << "\n";
         m->mostrarDatos();
     } else {
-        std::cout << "\n" << ROJO << "No se encontro ningun profesional con el criterio indicado." << RESET << "\n";
+        imprimirMensajeError("No se encontro ningun profesional con el criterio ingresado.");
     }
 
     pausar();
 }
 
-// ==========================================
+// ============================================================================
 // SECCION DE PACIENTES
-// ==========================================
+// ============================================================================
 
 void InterfazUI::menuPacientes() {
     int opc = -1;
     do {
-        imprimirBanner("GESTION DE PACIENTES");
-        std::cout << "  " << AMARILLO << "[1]" << RESET << " Dar de alta nuevo paciente\n";
-        std::cout << "  " << AMARILLO << "[2]" << RESET << " Modificar datos del paciente\n";
-        std::cout << "  " << AMARILLO << "[3]" << RESET << " Dar de baja logica a un paciente\n";
-        std::cout << "  " << AMARILLO << "[4]" << RESET << " Reactivar paciente\n";
-        std::cout << "  " << AMARILLO << "[5]" << RESET << " Listar pacientes registrados\n";
-        std::cout << "  " << AMARILLO << "[6]" << RESET << " Buscar paciente por DNI o ID\n";
-        std::cout << "  " << ROJO << "[0]" << RESET << " Volver al menu principal\n";
-        std::cout << CIAN << "----------------------------------------------------------------------------------------\n" << RESET;
-        opc = leerEntero("Seleccione una opcion [0-6]: ", 0, 6);
+        imprimirBanner("MODULO DE PACIENTES");
+
+        std::cout << "  " << TURQUESA << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+        imprimirLineaCaja(CIAN + NEGRITA + "GESTION DEL PADRON DE PACIENTES" + RESET);
+        std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+        imprimirOpcionMenu("1", "Registrar nuevo paciente", "Alta con validacion en tiempo real de DNI y cobertura");
+        imprimirOpcionMenu("2", "Modificar datos de paciente", "Actualizar telefono, obra social o nro de afiliado");
+        imprimirOpcionMenu("3", "Baja logica de paciente", "Inactivar ficha conservando el historial de consultas");
+        imprimirOpcionMenu("4", "Reactivar paciente", "Volver a habilitar a un paciente en el padron");
+        imprimirOpcionMenu("5", "Listar padron completo", "Visualizar tabla de pacientes activos e inactivos");
+        imprimirOpcionMenu("6", "Buscar paciente", "Localizar ficha por ID interno o numero de DNI");
+        std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+        imprimirOpcionMenu("0", "Volver al panel principal", "Regresar al menu principal", ROJO);
+        std::cout << "  " << TURQUESA << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n\n";
+
+        imprimirBarraAtajos();
+        opc = leerEntero("  " + CIAN + "▸ " + BLANCO + "Seleccione una opcion [0-6]: " + RESET, 0, 6);
 
         switch (opc) {
             case 1: vistaAltaPaciente(); break;
@@ -533,70 +1069,51 @@ void InterfazUI::menuPacientes() {
 }
 
 void InterfazUI::vistaAltaPaciente() {
-    imprimirBanner("ALTA DE PACIENTE");
-    std::cout << "Ingrese los datos del nuevo paciente:\n\n";
+    imprimirBanner("ALTA DE NUEVO PACIENTE");
+    imprimirBarraAtajos("Complete los datos del paciente paso a paso  •  [0] o [ESC] para cancelar");
 
-    // 1. Validacion de DNI en tiempo real (evita sorpresas al final)
+    // 1. Validacion de DNI en tiempo real
     std::string dni;
     while (true) {
-        dni = leerDNI("Ingrese DNI (sin puntos, o 0 para cancelar): ", true);
-        if (dni == "0") {
-            std::cout << "\nOperacion cancelada.\n";
-            pausar();
-            return;
-        }
+        dni = leerDNI("  ▸ DNI (7 u 8 digitos sin puntos): ", true);
+        if (dni == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
         Paciente* existente = servicio.buscarPacientePorDni(dni);
         if (existente != nullptr) {
-            std::cout << " " << ROJO << "[!] El DNI " << dni << " ya pertenece a un paciente registrado en el padron (" 
-                      << existente->getApellido() << ", " << existente->getNombre() 
-                      << " - Estado: " << (existente->isActivo() ? "Activo" : "Baja logica") << ").\n"
-                      << "     Ingrese un DNI diferente o 0 para cancelar.\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] El DNI " << dni << " ya pertenece al paciente "
+                      << existente->getApellido() << ", " << existente->getNombre()
+                      << " (" << (existente->isActivo() ? "Activo" : "Baja logica") << "). Ingrese otro DNI.\n" << RESET;
         } else {
             break;
         }
     }
 
-    std::string nombre = leerNombreOApellido("Ingrese Nombre (o 0 para cancelar): ", true);
-    if (nombre == "0") {
-        std::cout << "\nOperacion cancelada.\n";
-        pausar();
-        return;
-    }
+    std::string nombre = leerNombreOApellido("  ▸ Nombre (solo letras): ", true);
+    if (nombre == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
-    std::string apellido = leerNombreOApellido("Ingrese Apellido (o 0 para cancelar): ", true);
-    if (apellido == "0") {
-        std::cout << "\nOperacion cancelada.\n";
-        pausar();
-        return;
-    }
+    std::string apellido = leerNombreOApellido("  ▸ Apellido (solo letras): ", true);
+    if (apellido == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
-    std::string telefono = leerTelefono("Ingrese Telefono de contacto (ej: 1144556677 o 2234388758, o 0 para cancelar): ", true);
-    if (telefono == "0") {
-        std::cout << "\nOperacion cancelada.\n";
-        pausar();
-        return;
-    }
+    std::string telefono = leerTelefono("  ▸ Telefono de contacto (ej: 1167891234): ", true);
+    if (telefono == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
-    std::string obraSocial = leerObraSocial("Ingrese Obra Social / Prepaga (ej: OSDE, PAMI, Particular, o 0 para cancelar): ", true);
-    if (obraSocial == "0") {
-        std::cout << "\nOperacion cancelada.\n";
-        pausar();
-        return;
-    }
+    std::string obraSocial = leerObraSocial("  ▸ Obra Social / Prepaga (ej: OSDE, PAMI, Swiss Medical, Particular): ", true);
+    if (obraSocial == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
-    std::string nroAfiliado = leerNumeroAfiliado("Ingrese Nro de Afiliado (o 'S/N' si es particular, o 0 para cancelar): ", true);
-    if (nroAfiliado == "0") {
-        std::cout << "\nOperacion cancelada.\n";
-        pausar();
-        return;
+    std::string nroAfiliado;
+    if (aMinusculasAscii(obraSocial) == "particular") {
+        nroAfiliado = "S/N";
+        std::cout << "  " << AZUL << "[i] Cobertura Particular detectada: Nro de Afiliado asignado automaticamente como 'S/N'." << RESET << "\n";
+    } else {
+        nroAfiliado = leerNumeroAfiliado("  ▸ Nro de Afiliado (ej: 210-987654-1 o 'S/N'): ", true);
+        if (nroAfiliado == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
     }
 
     try {
         servicio.agregarPaciente(dni, nombre, apellido, telefono, obraSocial, nroAfiliado);
-        std::cout << "\n" << VERDE << "[OK] El paciente fue registrado con exito en el sistema." << RESET << "\n";
+        imprimirMensajeExito("Paciente " + apellido + ", " + nombre + " registrado exitosamente en el padron.");
     } catch (const ClinicaException& e) {
-        std::cout << "\n" << ROJO << "[ERROR] " << e.what() << RESET << "\n";
+        imprimirMensajeError(e.what());
     }
 
     pausar();
@@ -604,49 +1121,55 @@ void InterfazUI::vistaAltaPaciente() {
 
 void InterfazUI::vistaModificarPaciente() {
     imprimirBanner("MODIFICACION DE PACIENTE");
-    mostrarTablaPacientes("HISTORIAL DE PACIENTES REGISTRADOS");
-    std::cout << GRIS << "  -> Ingrese el ID del paciente a modificar, o ingrese " << AMARILLO << "0" << GRIS << " para volver atras / cancelar.\n\n" << RESET;
+    mostrarTablaPacientes("PADRON DE PACIENTES");
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del paciente a modificar  •  [0] o [ESC] para volver atras");
 
     int id = 0;
     Paciente* p = nullptr;
     while (true) {
-        id = leerEntero("Ingrese ID del paciente a modificar (o 0 para volver atras): ", 0, 99999);
-        if (id == 0) {
-            std::cout << "\nOperacion cancelada. Regresando al menu...\n";
-            pausar();
-            return;
-        }
+        id = leerEntero("  ▸ ID del paciente (o 0/ESC para volver): ", 0, 99999);
+        if (id == 0) return;
 
         p = servicio.buscarPacientePorId(id);
         if (!p) {
-            std::cout << " " << ROJO << "[!] No existe ningun paciente con el ID " << id << ". Ingrese un ID valido de la lista superior (o 0 para volver atras).\n\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] No existe ningun paciente con el ID " << id << ".\n" << RESET;
         } else {
             break;
         }
     }
 
-    std::cout << "\nDatos actuales del paciente:\n";
+    std::cout << "\n";
     p->mostrarDatos();
 
     if (!p->isActivo()) {
-        std::cout << "\n" << AMARILLO << "[!] AVISO: El paciente se encuentra en estado de BAJA LOGICA." << RESET << "\n";
-        if (!confirmarAccion("Desea modificar sus datos igualmente?")) {
-            std::cout << "\nOperacion cancelada.\n";
-            pausar();
+        imprimirMensajeAviso("El paciente se encuentra en estado de BAJA LOGICA.");
+        if (!confirmarAccion("  ¿Desea modificar sus datos igualmente?")) {
             return;
         }
     }
 
-    std::cout << "\nIngrese los nuevos datos a actualizar:\n";
-    std::string tel = leerTelefono("Nuevo Telefono (ej: 1144556677 o 2234388758): ");
-    std::string os = leerObraSocial("Nueva Obra Social (ej: OSDE, Swiss Medical, PAMI o Particular): ");
-    std::string af = leerNumeroAfiliado("Nuevo Nro de Afiliado (o 'S/N' si es particular): ");
+    std::cout << "\n  " << CIAN << NEGRITA << "Ingrese los nuevos datos (0 o ESC para cancelar):" << RESET << "\n";
+    std::string tel = leerTelefono("  ▸ Nuevo Telefono (ej: 1167891234): ", true);
+    if (tel == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+
+    std::string os = leerObraSocial("  ▸ Nueva Obra Social (ej: OSDE, PAMI, Particular): ", true);
+    if (os == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+
+    std::string af;
+    if (aMinusculasAscii(os) == "particular") {
+        af = "S/N";
+        std::cout << "  " << AZUL << "[i] Cobertura Particular: Nro de Afiliado establecido como 'S/N'." << RESET << "\n";
+    } else {
+        af = leerNumeroAfiliado("  ▸ Nuevo Nro de Afiliado (o 'S/N'): ", true);
+        if (af == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+    }
 
     try {
         servicio.modificarPaciente(id, tel, os, af);
-        std::cout << "\n" << VERDE << "[OK] Paciente actualizado correctamente." << RESET << "\n";
+        imprimirMensajeExito("Datos del paciente actualizados correctamente.");
     } catch (const ClinicaException& e) {
-        std::cout << "\n" << ROJO << "[ERROR] " << e.what() << RESET << "\n";
+        imprimirMensajeError(e.what());
     }
 
     pausar();
@@ -654,50 +1177,42 @@ void InterfazUI::vistaModificarPaciente() {
 
 void InterfazUI::vistaBajaPaciente() {
     imprimirBanner("BAJA LOGICA DE PACIENTE");
-    mostrarTablaPacientes("HISTORIAL DE PACIENTES REGISTRADOS");
-    std::cout << GRIS << "  -> Ingrese el ID del paciente a dar de baja, o ingrese " << AMARILLO << "0" << GRIS << " para volver atras / cancelar.\n\n" << RESET;
+    mostrarTablaPacientes("PADRON DE PACIENTES");
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del paciente a dar de baja  •  [0] o [ESC] para volver atras");
 
     int id = 0;
     Paciente* p = nullptr;
     while (true) {
-        id = leerEntero("Ingrese ID del paciente a dar de baja (o 0 para volver atras): ", 0, 99999);
-        if (id == 0) {
-            std::cout << "\nOperacion cancelada. Regresando al menu...\n";
-            pausar();
-            return;
-        }
+        id = leerEntero("  ▸ ID del paciente (o 0/ESC para volver): ", 0, 99999);
+        if (id == 0) return;
 
         p = servicio.buscarPacientePorId(id);
         if (!p) {
-            std::cout << " " << ROJO << "[!] No existe ningun paciente con el ID " << id << ". Ingrese un ID valido de la lista superior (o 0 para volver atras).\n\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] No existe ningun paciente con el ID " << id << ".\n" << RESET;
         } else {
             break;
         }
     }
 
-    std::cout << "\nDatos del paciente seleccionado:\n";
+    std::cout << "\n";
     p->mostrarDatos();
 
-    // Comprobacion preventiva en tiempo real: Si ya esta de baja, no pedimos confirmacion inutil
     if (!p->isActivo()) {
-        std::cout << "\n" << AMARILLO << NEGRITA 
-                  << "[!] AVISO: El paciente " << p->getApellido() << ", " << p->getNombre()
-                  << " YA SE ENCUENTRA DADO DE BAJA LOGICA en el padron." << RESET << "\n";
-        std::cout << "    Actualmente su estado es inactivo y no puede solicitar nuevos turnos.\n";
-        std::cout << "    Si desea volver a habilitarlo, utilice la opcion 'Reactivar paciente'.\n";
+        imprimirMensajeAviso("El paciente " + p->getApellido() + ", " + p->getNombre() + " ya se encuentra en BAJA LOGICA.");
         pausar();
         return;
     }
 
-    if (confirmarAccion("\nConfirma la baja logica de este paciente?")) {
+    if (confirmarAccion("\n  ¿Confirma aplicar la baja logica a " + p->getApellido() + ", " + p->getNombre() + "?")) {
         try {
             servicio.bajaLogicaPaciente(id);
-            std::cout << "\n" << VERDE << "[OK] El paciente fue dado de baja logica exitosamente." << RESET << "\n";
+            imprimirMensajeExito("Baja logica aplicada correctamente al paciente.");
         } catch (const ClinicaException& e) {
-            std::cout << "\n" << ROJO << "[ERROR] " << e.what() << RESET << "\n";
+            imprimirMensajeError(e.what());
         }
     } else {
-        std::cout << "\nOperacion cancelada por el usuario.\n";
+        imprimirMensajeAviso("Operacion cancelada.");
     }
 
     pausar();
@@ -705,117 +1220,120 @@ void InterfazUI::vistaBajaPaciente() {
 
 void InterfazUI::vistaReactivarPaciente() {
     imprimirBanner("REACTIVACION DE PACIENTE");
-    mostrarTablaPacientes("HISTORIAL DE PACIENTES REGISTRADOS");
-    std::cout << GRIS << "  -> Ingrese el ID del paciente a reactivar, o ingrese " << AMARILLO << "0" << GRIS << " para volver atras / cancelar.\n\n" << RESET;
+    mostrarTablaPacientes("PADRON DE PACIENTES");
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del paciente a reactivar  •  [0] o [ESC] para volver atras");
 
     int id = 0;
     Paciente* p = nullptr;
     while (true) {
-        id = leerEntero("Ingrese ID del paciente a reactivar (o 0 para volver atras): ", 0, 99999);
-        if (id == 0) {
-            std::cout << "\nOperacion cancelada. Regresando al menu...\n";
-            pausar();
-            return;
-        }
+        id = leerEntero("  ▸ ID del paciente (o 0/ESC para volver): ", 0, 99999);
+        if (id == 0) return;
 
         p = servicio.buscarPacientePorId(id);
         if (!p) {
-            std::cout << " " << ROJO << "[!] No existe ningun paciente con el ID " << id << ". Ingrese un ID valido de la lista superior (o 0 para volver atras).\n\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] No existe ningun paciente con el ID " << id << ".\n" << RESET;
         } else {
             break;
         }
     }
 
-    std::cout << "\nDatos del paciente seleccionado:\n";
+    std::cout << "\n";
     p->mostrarDatos();
 
-    // Comprobacion preventiva en tiempo real: Si ya esta activo, avisar y no hacer confirmacion redundante
     if (p->isActivo()) {
-        std::cout << "\n" << AMARILLO << NEGRITA 
-                  << "[!] AVISO: El paciente " << p->getApellido() << ", " << p->getNombre()
-                  << " YA SE ENCUENTRA ACTIVO en el padron." << RESET << "\n";
-        std::cout << "    No requiere reactivacion.\n";
+        imprimirMensajeAviso("El paciente " + p->getApellido() + ", " + p->getNombre() + " ya se encuentra ACTIVO.");
         pausar();
         return;
     }
 
-    if (confirmarAccion("\nConfirma que desea reactivar a este paciente?")) {
+    if (confirmarAccion("\n  ¿Confirma reactivar al paciente " + p->getApellido() + ", " + p->getNombre() + "?")) {
         try {
             servicio.reactivarPaciente(id);
-            std::cout << "\n" << VERDE << "[OK] El paciente ha sido reactivado satisfactoriamente." << RESET << "\n";
+            imprimirMensajeExito("El paciente fue reactivado y vuelve a estar habilitado para solicitar turnos.");
         } catch (const ClinicaException& e) {
-            std::cout << "\n" << ROJO << "[ERROR] " << e.what() << RESET << "\n";
+            imprimirMensajeError(e.what());
         }
     } else {
-        std::cout << "\nOperacion cancelada por el usuario.\n";
+        imprimirMensajeAviso("Operacion cancelada.");
     }
 
     pausar();
 }
 
 void InterfazUI::vistaListarPacientes() {
-    imprimirBanner("LISTADO DE PACIENTES REGISTRADOS");
+    imprimirBanner("PADRON COMPLETO DE PACIENTES");
     mostrarTablaPacientes("HISTORIAL COMPLETO DE PACIENTES", false);
     pausar();
 }
 
 void InterfazUI::vistaBuscarPaciente() {
     imprimirBanner("BUSQUEDA DE PACIENTE");
-    std::cout << "  [1] Buscar por ID interno\n";
-    std::cout << "  [2] Buscar por numero de DNI\n";
-    std::cout << "  [0] Volver\n";
-    int opc = leerEntero("Opcion [0-2]: ", 0, 2);
+    std::cout << "  " << TURQUESA << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+    imprimirOpcionMenu("1", "Buscar por ID interno", "Ver padron y elegir por numero identificador");
+    imprimirOpcionMenu("2", "Buscar por numero de DNI", "Consulta directa por documento sin puntos");
+    imprimirOpcionMenu("0", "Volver atras", "Regresar al modulo de pacientes", ROJO);
+    std::cout << "  " << TURQUESA << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n\n";
+
+    int opc = leerEntero("  ▸ Seleccione criterio [0-2]: ", 0, 2);
     if (opc == 0) return;
 
     Paciente* p = nullptr;
     if (opc == 1) {
-        mostrarTablaPacientes("HISTORIAL DISPONIBLE", false);
-        int id = 0;
+        std::cout << "\n";
+        mostrarTablaPacientes("PADRON DISPONIBLE", false);
         while (true) {
-            id = leerEntero("\nIngrese ID (o 0 para volver): ", 0, 99999);
+            int id = leerEntero("\n  ▸ Ingrese ID (o 0/ESC para volver): ", 0, 99999);
             if (id == 0) return;
             p = servicio.buscarPacientePorId(id);
             if (!p) {
-                std::cout << " " << ROJO << "[!] No existe ningun paciente con el ID " << id << ". Intente nuevamente o 0 para volver.\n" << RESET;
+                std::cout << "  " << ROJO << "[✕] No existe ningun paciente con el ID " << id << ".\n" << RESET;
             } else {
                 break;
             }
         }
     } else {
-        std::string dni = leerDNI("Ingrese DNI (o 0 para volver): ", true);
+        std::string dni = leerDNI("\n  ▸ Ingrese DNI sin puntos (o 0/ESC para volver): ", true);
         if (dni == "0") return;
         p = servicio.buscarPacientePorDni(dni);
     }
 
     if (p) {
-        std::cout << "\n" << VERDE << "Resultado de la busqueda:" << RESET << "\n";
+        std::cout << "\n";
         p->mostrarDatos();
     } else {
-        std::cout << "\n" << ROJO << "No se encontro ningun paciente con los datos provistos." << RESET << "\n";
+        imprimirMensajeError("No se encontro ningun paciente con los datos ingresados.");
     }
 
     pausar();
 }
 
-// ==========================================
-// SECCION DE TURNOS
-// ==========================================
+// ============================================================================
+// SECCION DE TURNOS (CON FLUJO GUIADO POR ESPECIALIDAD MEDICA)
+// ============================================================================
 
 void InterfazUI::menuTurnos() {
     int opc = -1;
     do {
-        imprimirBanner("GESTION DE TURNOS");
-        std::cout << "  " << AMARILLO << "[1]" << RESET << " Asignar nuevo turno\n";
-        std::cout << "  " << AMARILLO << "[2]" << RESET << " Cancelar turno existente\n";
-        std::cout << "  " << AMARILLO << "[3]" << RESET << " Reprogramar turno\n";
-        std::cout << "  " << AMARILLO << "[4]" << RESET << " Cambiar estado de turno\n";
-        std::cout << "  " << AMARILLO << "[5]" << RESET << " Listado cronologico general de turnos\n";
-        std::cout << "  " << AMARILLO << "[6]" << RESET << " Consultar turno por ID\n";
-        std::cout << "  " << AMARILLO << "[7]" << RESET << " Imprimir comprobante oficial de turno\n";
-        std::cout << "  " << AMARILLO << "[8]" << RESET << " Visualizar esquema de turnos en arbol\n";
-        std::cout << "  " << ROJO << "[0]" << RESET << " Volver al menu principal\n";
-        std::cout << CIAN << "----------------------------------------------------------------------------------------\n" << RESET;
-        opc = leerEntero("Seleccione una opcion [0-8]: ", 0, 8);
+        imprimirBanner("AGENDA Y CONTROL DE TURNOS");
+
+        std::cout << "  " << TURQUESA << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+        imprimirLineaCaja(CIAN + NEGRITA + "OPERACIONES DE AGENDA CLINICA" + RESET);
+        std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+        imprimirOpcionMenu("1", "Asignar nuevo turno", "Flujo guiado: Paciente -> Especialidad -> Medico");
+        imprimirOpcionMenu("2", "Cancelar turno existente", "Anular reserva liberando el horario en agenda");
+        imprimirOpcionMenu("3", "Reprogramar turno", "Cambiar fecha y hora con control de colisiones");
+        imprimirOpcionMenu("4", "Cambiar estado de turno", "Actualizar estado: PENDIENTE, ATENDIDO o CANCELADO");
+        imprimirOpcionMenu("5", "Listado cronologico", "Ver agenda completa ordenada mediante Arbol ABB");
+        imprimirOpcionMenu("6", "Consultar turno por ID", "Ver ficha detallada de una reserva especifica");
+        imprimirOpcionMenu("7", "Emitir comprobante oficial", "Imprimir ticket clinico mediante funcion friend");
+        imprimirOpcionMenu("8", "Visualizar Arbol ABB", "Ver estructura jerarquica recursiva de turnos");
+        std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+        imprimirOpcionMenu("0", "Volver al panel principal", "Regresar al menu principal", ROJO);
+        std::cout << "  " << TURQUESA << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n\n";
+
+        imprimirBarraAtajos();
+        opc = leerEntero("  " + CIAN + "▸ " + BLANCO + "Seleccione una opcion [0-8]: " + RESET, 0, 8);
 
         switch (opc) {
             case 1: vistaAsignarTurno(); break;
@@ -833,99 +1351,204 @@ void InterfazUI::menuTurnos() {
 void InterfazUI::vistaAsignarTurno() {
     imprimirBanner("ASIGNACION DE NUEVO TURNO");
 
-    // Mostramos las tablas de medicos y pacientes activos disponibles
-    mostrarTablaMedicos("1. MEDICOS ACTIVOS DISPONIBLES", true);
-    std::cout << "\n";
-    mostrarTablaPacientes("2. PACIENTES ACTIVOS DISPONIBLES", true);
-    std::cout << "\n" << BLANCO << NEGRITA << "Complete los datos del turno paso a paso:\n" << RESET;
-
-    // 1. Validacion de Medico en tiempo real
-    int idMed = 0;
-    Medico* med = nullptr;
-    while (true) {
-        idMed = leerEntero("  -> Ingrese ID del Medico (o 0 para cancelar): ", 0, 99999);
-        if (idMed == 0) {
-            std::cout << "\nOperacion cancelada.\n";
-            pausar();
-            return;
-        }
-
-        med = servicio.buscarMedicoPorId(idMed);
-        if (!med) {
-            std::cout << "     " << ROJO << "[!] No existe ningun medico con el ID " << idMed << ". Ingrese un ID valido de la lista superior.\n" << RESET;
-        } else if (!med->isActivo()) {
-            std::cout << "     " << ROJO << "[!] El Dr/a. " << med->getApellido() << " se encuentra en BAJA LOGICA (Inactivo). No puede recibir turnos.\n" << RESET;
-        } else {
-            std::cout << "     " << VERDE << "[+] Profesional seleccionado: Dr/a. " << med->getApellido() << ", " << med->getNombre() 
-                      << " (" << med->getEspecialidad() << ")\n" << RESET;
-            break;
-        }
+    // Verificacion previa de disponibilidad basica
+    auto especialidades = servicio.obtenerEspecialidadesDisponibles();
+    if (especialidades.empty()) {
+        imprimirMensajeError("No hay medicos activos con especialidades registradas. De de alta un profesional primero.");
+        pausar();
+        return;
     }
 
-    // 2. Validacion de Paciente en tiempo real
+    int pacActivos = 0;
+    for (const auto& p : servicio.getPacientes()) if (p.isActivo()) pacActivos++;
+    if (pacActivos == 0) {
+        imprimirMensajeError("No hay pacientes activos registrados en el padron. Registre un paciente primero.");
+        pausar();
+        return;
+    }
+
+    // ------------------------------------------------------------------------
+    // PASO 1 DE 5: SELECCION DE PACIENTE
+    // ------------------------------------------------------------------------
+    std::cout << "  " << BG_HEADER << " PASO 1/5 " << RESET << " " << BLANCO << NEGRITA
+              << "Seleccione el paciente que solicita la consulta" << RESET << "\n\n";
+    mostrarTablaPacientes("PACIENTES ACTIVOS HABILITADOS", true);
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del paciente  •  [0] o [ESC] para cancelar la reserva");
+
     int idPac = 0;
     Paciente* pac = nullptr;
     while (true) {
-        idPac = leerEntero("  -> Ingrese ID del Paciente (o 0 para cancelar): ", 0, 99999);
+        idPac = leerEntero("  ▸ ID del Paciente (o 0/ESC para cancelar): ", 0, 99999);
         if (idPac == 0) {
-            std::cout << "\nOperacion cancelada.\n";
+            imprimirMensajeAviso("Reserva de turno cancelada.");
             pausar();
             return;
         }
 
         pac = servicio.buscarPacientePorId(idPac);
         if (!pac) {
-            std::cout << "     " << ROJO << "[!] No existe ningun paciente con el ID " << idPac << ". Ingrese un ID valido de la lista superior.\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] No existe ningun paciente con el ID " << idPac << ". Verifique la lista superior.\n" << RESET;
         } else if (!pac->isActivo()) {
-            std::cout << "     " << ROJO << "[!] El paciente " << pac->getApellido() << " se encuentra en BAJA LOGICA. Elija un paciente activo.\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] El paciente " << pac->getApellido() << " esta en BAJA LOGICA. Seleccione un paciente activo.\n" << RESET;
         } else {
-            std::cout << "     " << VERDE << "[+] Paciente seleccionado: " << pac->getApellido() << ", " << pac->getNombre() 
-                      << " (OS: " << pac->getObraSocial() << ")\n" << RESET;
             break;
         }
     }
 
-    // 3. Validacion de Fecha y Hora en tiempo real contra colisiones
-    std::string fecha, hora;
+    // ------------------------------------------------------------------------
+    // PASO 2 DE 5: SELECCION DE ESPECIALIDAD MEDICA
+    // ------------------------------------------------------------------------
+    imprimirBanner("ASIGNACION DE NUEVO TURNO");
+    std::cout << "  " << VERDE << "[✓] Paciente: " << BLANCO << pac->getApellido() << ", " << pac->getNombre()
+              << GRIS << "  (DNI " << pac->getDni() << " • " << pac->getObraSocial() << ")" << RESET << "\n\n";
+
+    std::cout << "  " << BG_HEADER << " PASO 2/5 " << RESET << " " << BLANCO << NEGRITA
+              << "Elija la especialidad medica requerida" << RESET << "\n\n";
+
+    std::cout << "  " << TURQUESA << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+    imprimirLineaCaja(CIAN + NEGRITA + "ESPECIALIDADES MEDICAS DISPONIBLES EN CLINICA CENTRAL" + RESET);
+    std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+
+    for (size_t i = 0; i < especialidades.size(); ++i) {
+        auto medsDeEsp = servicio.obtenerMedicosPorEspecialidad(especialidades[i]);
+        std::string cantTexto = std::to_string(medsDeEsp.size()) +
+                                (medsDeEsp.size() == 1 ? " profesional activo disponible" : " profesionales activos disponibles");
+        imprimirOpcionMenu(std::to_string(i + 1), especialidades[i], cantTexto, AZUL);
+    }
+
+    int opcionVerTodos = static_cast<int>(especialidades.size()) + 1;
+    std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+    imprimirOpcionMenu(std::to_string(opcionVerTodos), "Ver todas las especialidades", "Mostrar listado completo de medicos activos sin filtrar", AMARILLO);
+    imprimirOpcionMenu("0", "Cancelar reserva", "Volver al menu de gestion de turnos", ROJO);
+    std::cout << "  " << TURQUESA << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n\n";
+
+    int opcEsp = leerEntero("  ▸ Seleccione Especialidad [0-" + std::to_string(opcionVerTodos) + "]: ", 0, opcionVerTodos);
+    if (opcEsp == 0) {
+        imprimirMensajeAviso("Reserva de turno cancelada.");
+        pausar();
+        return;
+    }
+
+    std::string especialidadElegida = (opcEsp == opcionVerTodos) ? "" : especialidades[static_cast<size_t>(opcEsp - 1)];
+
+    // ------------------------------------------------------------------------
+    // PASO 3 DE 5: SELECCION DE PROFESIONAL DE LA ESPECIALIDAD ELEGIDA
+    // ------------------------------------------------------------------------
+    imprimirBanner("ASIGNACION DE NUEVO TURNO");
+    std::cout << "  " << VERDE << "[✓] Paciente     : " << BLANCO << pac->getApellido() << ", " << pac->getNombre() << RESET << "\n";
+    std::cout << "  " << VERDE << "[✓] Especialidad : " << AZUL << NEGRITA
+              << (especialidadElegida.empty() ? "Todas (sin filtro)" : especialidadElegida) << RESET << "\n\n";
+
+    std::cout << "  " << BG_HEADER << " PASO 3/5 " << RESET << " " << BLANCO << NEGRITA
+              << "Seleccione el profesional que atendera el turno" << RESET << "\n\n";
+
+    mostrarTablaMedicosFiltrada(especialidadElegida);
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del medico de la tabla superior  •  [0] o [ESC] para cancelar");
+
+    int idMed = 0;
+    Medico* med = nullptr;
     while (true) {
-        fecha = leerFecha("  -> Fecha del turno", true);
-        if (fecha == "0") {
-            std::cout << "\nOperacion cancelada.\n";
+        idMed = leerEntero("  ▸ ID del Profesional (o 0/ESC para cancelar): ", 0, 99999);
+        if (idMed == 0) {
+            imprimirMensajeAviso("Reserva de turno cancelada.");
             pausar();
             return;
         }
 
-        hora = leerHora("  -> Hora del turno");
-
-        if (servicio.estaMedicoOcupado(idMed, fecha, hora)) {
-            std::cout << "     " << ROJO << "[!] HORARIO OCUPADO: El Dr/a. " << med->getApellido() 
-                      << " ya tiene un turno reservado el " << fecha << " a las " << hora << " hs. Ingrese otra fecha u horario.\n" << RESET;
-        } else if (servicio.estaPacienteOcupado(idPac, fecha, hora)) {
-            std::cout << "     " << ROJO << "[!] CONFLICTO DE HORARIO: El paciente " << pac->getApellido() 
-                      << " ya posee otro turno programado el " << fecha << " a las " << hora << " hs. Ingrese otro horario.\n" << RESET;
+        med = servicio.buscarMedicoPorId(idMed);
+        if (!med) {
+            std::cout << "  " << ROJO << "[✕] No existe ningun medico con el ID " << idMed << ".\n" << RESET;
+        } else if (!med->isActivo()) {
+            std::cout << "  " << ROJO << "[✕] Dr/a. " << med->getApellido() << " esta en BAJA LOGICA. Elija un profesional activo.\n" << RESET;
+        } else if (!especialidadElegida.empty() && med->getEspecialidad() != especialidadElegida) {
+            std::cout << "  " << ROJO << "[✕] Dr/a. " << med->getApellido() << " atiende " << med->getEspecialidad()
+                      << ", no " << especialidadElegida << ". Seleccione un ID de la lista filtrada.\n" << RESET;
         } else {
-            std::cout << "     " << VERDE << "[+] Horario disponible para ambos.\n" << RESET;
             break;
         }
     }
 
-    // 4. Motivo de consulta (se pide unicamente cuando el horario ya fue garantizado libre)
-    std::string motivo = leerMotivoConsulta("  -> Motivo de consulta (ej: Control anual, Dolor lumbar, o 0 para cancelar): ", true);
+    // ------------------------------------------------------------------------
+    // PASO 4 DE 5: FECHA Y HORARIO CON CONTROL DE COLISIONES EN TIEMPO REAL
+    // ------------------------------------------------------------------------
+    imprimirBanner("ASIGNACION DE NUEVO TURNO");
+    std::cout << "  " << VERDE << "[✓] Paciente     : " << BLANCO << pac->getApellido() << ", " << pac->getNombre() << RESET << "\n";
+    std::cout << "  " << VERDE << "[✓] Especialidad : " << AZUL << NEGRITA << med->getEspecialidad() << RESET << "\n";
+    std::cout << "  " << VERDE << "[✓] Profesional  : " << BLANCO << "Dr/a. " << med->getApellido() << ", " << med->getNombre()
+              << GRIS << " (" << med->getMatricula() << ")" << RESET << "\n\n";
+
+    std::cout << "  " << BG_HEADER << " PASO 4/5 " << RESET << " " << BLANCO << NEGRITA
+              << "Defina fecha y horario de la consulta" << RESET << "\n\n";
+
+    std::string fecha, hora;
+    while (true) {
+        fecha = leerFecha("  ▸ Fecha del turno", true);
+        if (fecha == "0") {
+            imprimirMensajeAviso("Reserva de turno cancelada.");
+            pausar();
+            return;
+        }
+
+        hora = leerHora("  ▸ Hora del turno", true);
+        if (hora == "0") {
+            imprimirMensajeAviso("Reserva de turno cancelada.");
+            pausar();
+            return;
+        }
+
+        if (servicio.estaMedicoOcupado(idMed, fecha, hora)) {
+            std::cout << "  " << ROJO << "[✕] HORARIO OCUPADO: Dr/a. " << med->getApellido()
+                      << " ya tiene un turno el " << fecha << " a las " << hora << " hs. Elija otro horario.\n" << RESET;
+        } else if (servicio.estaPacienteOcupado(idPac, fecha, hora)) {
+            std::cout << "  " << ROJO << "[✕] CONFLICTO DE AGENDA: El paciente " << pac->getApellido()
+                      << " ya posee otro turno el " << fecha << " a las " << hora << " hs. Elija otro horario.\n" << RESET;
+        } else {
+            std::cout << "  " << VERDE << "[✓] Horario verificado y disponible para profesional y paciente.\n" << RESET;
+            break;
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // PASO 5 DE 5: MOTIVO DE CONSULTA Y RESUMEN DE CONFIRMACION
+    // ------------------------------------------------------------------------
+    std::cout << "\n  " << BG_HEADER << " PASO 5/5 " << RESET << " " << BLANCO << NEGRITA
+              << "Ingrese el motivo de la consulta y confirme" << RESET << "\n\n";
+
+    std::string motivo = leerMotivoConsulta("  ▸ Motivo de consulta (ej: Control cardiologico anual, o 0/ESC cancela): ", true);
     if (motivo == "0") {
-        std::cout << "\nOperacion cancelada.\n";
+        imprimirMensajeAviso("Reserva de turno cancelada.");
+        pausar();
+        return;
+    }
+
+    // Tarjeta de resumen previo a guardar
+    std::cout << "\n  " << CIAN << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+    imprimirLineaCaja(AMARILLO + NEGRITA + "RESUMEN DEL TURNO A CONFIRMAR" + RESET, CIAN);
+    std::cout << "  " << CIAN << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+    imprimirLineaCaja(GRIS + "Paciente     : " + RESET + BLANCO + pac->getApellido() + ", " + pac->getNombre() + " (DNI " + pac->getDni() + ")" + RESET, CIAN);
+    imprimirLineaCaja(GRIS + "Especialidad : " + RESET + AZUL + NEGRITA + med->getEspecialidad() + RESET, CIAN);
+    imprimirLineaCaja(GRIS + "Profesional  : " + RESET + BLANCO + "Dr/a. " + med->getApellido() + ", " + med->getNombre() + " (" + med->getMatricula() + ")" + RESET, CIAN);
+    imprimirLineaCaja(GRIS + "Fecha y Hora : " + RESET + VERDE + fecha + " a las " + hora + " hs" + RESET, CIAN);
+    imprimirLineaCaja(GRIS + "Motivo       : " + RESET + motivo, CIAN);
+    std::cout << "  " << CIAN << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n\n";
+
+    if (!confirmarAccion("  ¿Confirma registrar este turno en la agenda?")) {
+        imprimirMensajeAviso("Reserva de turno descartada por el operador.");
         pausar();
         return;
     }
 
     try {
         int idGenerado = servicio.asignarTurno(idMed, idPac, fecha, hora, motivo);
-        std::cout << "\n" << VERDE << "[OK] Turno #" << idGenerado << " registrado exitosamente!" << RESET << "\n";
+        imprimirMensajeExito("Turno #" + std::to_string(idGenerado) + " (" + med->getEspecialidad() + ") asignado exitosamente.");
 
-        if (confirmarAccion("\nDesea ver o imprimir el comprobante oficial en este momento?")) {
+        if (confirmarAccion("\n  ¿Desea visualizar el comprobante oficial del turno ahora?")) {
             servicio.imprimirTicket(idGenerado);
         }
     } catch (const ClinicaException& e) {
-        std::cout << "\n" << ROJO << "[ERROR] " << e.what() << RESET << "\n";
+        imprimirMensajeError(e.what());
     }
 
     pausar();
@@ -933,56 +1556,47 @@ void InterfazUI::vistaAsignarTurno() {
 
 void InterfazUI::vistaCancelarTurno() {
     imprimirBanner("CANCELACION DE TURNO");
-    mostrarTablaTurnos("HISTORIAL DE TURNOS REGISTRADOS");
-    std::cout << GRIS << "  -> Ingrese el ID del turno a cancelar, o ingrese " << AMARILLO << "0" << GRIS << " para volver atras / cancelar.\n\n" << RESET;
+    mostrarTablaTurnos("AGENDA DE TURNOS REGISTRADOS");
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del turno a cancelar  •  [0] o [ESC] para volver atras");
 
     int idTurno = 0;
     Turno* t = nullptr;
     while (true) {
-        idTurno = leerEntero("Ingrese ID del turno a cancelar (o 0 para volver atras): ", 0, 99999);
-        if (idTurno == 0) {
-            std::cout << "\nOperacion cancelada. Regresando al menu...\n";
-            pausar();
-            return;
-        }
+        idTurno = leerEntero("  ▸ ID del turno (o 0/ESC para volver): ", 0, 99999);
+        if (idTurno == 0) return;
 
         t = servicio.buscarTurnoPorId(idTurno);
         if (!t) {
-            std::cout << " " << ROJO << "[!] No existe ningun turno con el ID " << idTurno << ". Ingrese un ID valido de la lista superior (o 0 para volver atras).\n\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] No existe ningun turno con el ID " << idTurno << ".\n" << RESET;
         } else {
             break;
         }
     }
 
-    std::cout << "\nDatos del turno seleccionado:\n" << *t << "\n";
+    std::cout << "\n  " << BLANCO << "Turno seleccionado: " << RESET << *t << "\n";
 
-    // Comprobacion preventiva en tiempo real si ya esta cancelado
     if (t->getEstado() == "CANCELADO") {
-        std::cout << "\n" << AMARILLO << NEGRITA 
-                  << "[!] AVISO: El turno #" << idTurno << " YA SE ENCUENTRA CANCELADO." << RESET << "\n";
-        std::cout << "    No es posible cancelarlo nuevamente.\n";
+        imprimirMensajeAviso("El turno #" + std::to_string(idTurno) + " ya se encuentra CANCELADO.");
         pausar();
         return;
     }
 
-    // Comprobacion preventiva en tiempo real si ya fue atendido
     if (t->getEstado() == "ATENDIDO") {
-        std::cout << "\n" << AMARILLO << NEGRITA 
-                  << "[!] AVISO: El turno #" << idTurno << " ya figura como ATENDIDO." << RESET << "\n";
-        std::cout << "    No es posible cancelar una consulta medica que ya fue completada.\n";
+        imprimirMensajeAviso("El turno #" + std::to_string(idTurno) + " ya figura como ATENDIDO. No puede cancelarse.");
         pausar();
         return;
     }
 
-    if (confirmarAccion("\nEsta seguro que desea cancelar este turno?")) {
+    if (confirmarAccion("\n  ¿Confirma la cancelacion definitiva del turno #" + std::to_string(idTurno) + "?")) {
         try {
             servicio.cancelarTurno(idTurno);
-            std::cout << "\n" << VERDE << "[OK] El turno ha sido cancelado exitosamente." << RESET << "\n";
+            imprimirMensajeExito("Turno #" + std::to_string(idTurno) + " cancelado. El horario quedo liberado.");
         } catch (const ClinicaException& e) {
-            std::cout << "\n" << ROJO << "[ERROR] " << e.what() << RESET << "\n";
+            imprimirMensajeError(e.what());
         }
     } else {
-        std::cout << "\nOperacion cancelada por el usuario.\n";
+        imprimirMensajeAviso("Operacion cancelada.");
     }
 
     pausar();
@@ -990,181 +1604,136 @@ void InterfazUI::vistaCancelarTurno() {
 
 void InterfazUI::vistaReprogramarTurno() {
     imprimirBanner("REPROGRAMACION DE TURNO");
-    mostrarTablaTurnos("HISTORIAL DE TURNOS REGISTRADOS");
-    std::cout << GRIS << "  -> Ingrese el ID del turno a reprogramar, o ingrese " << AMARILLO << "0" << GRIS << " para volver atras / cancelar.\n\n" << RESET;
+    mostrarTablaTurnos("AGENDA DE TURNOS REGISTRADOS");
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del turno a reprogramar  •  [0] o [ESC] para volver atras");
 
     int idTurno = 0;
     Turno* t = nullptr;
     while (true) {
-        idTurno = leerEntero("Ingrese ID del turno a reprogramar (o 0 para volver atras): ", 0, 99999);
-        if (idTurno == 0) {
-            std::cout << "\nOperacion cancelada. Regresando al menu...\n";
-            pausar();
-            return;
-        }
+        idTurno = leerEntero("  ▸ ID del turno (o 0/ESC para volver): ", 0, 99999);
+        if (idTurno == 0) return;
 
         t = servicio.buscarTurnoPorId(idTurno);
         if (!t) {
-            std::cout << " " << ROJO << "[!] No existe ningun turno con el ID " << idTurno << ". Ingrese un ID valido de la lista superior (o 0 para volver atras).\n\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] No existe ningun turno con el ID " << idTurno << ".\n" << RESET;
         } else {
             break;
         }
     }
 
-    std::cout << "\nTurno seleccionado:\n" << *t << "\n\n";
+    std::cout << "\n  " << BLANCO << "Turno actual: " << RESET << *t << "\n\n";
 
     if (t->getEstado() == "CANCELADO") {
-        std::cout << AMARILLO << "[!] AVISO: No es posible reprogramar un turno cancelado. Asigne un nuevo turno desde el menu.\n" << RESET;
+        imprimirMensajeAviso("No es posible reprogramar un turno cancelado. Asigne uno nuevo desde la agenda.");
         pausar();
         return;
     }
 
     if (t->getEstado() == "ATENDIDO") {
-        std::cout << AMARILLO << "[!] AVISO: El turno ya fue ATENDIDO. No corresponde reprogramar consultas ya efectuadas.\n" << RESET;
+        imprimirMensajeAviso("El turno ya fue ATENDIDO. No corresponde reprogramarlo.");
         pausar();
         return;
     }
 
-    // Validacion de nueva fecha y hora en tiempo real contra colisiones
     std::string nuevaFecha, nuevaHora;
     while (true) {
-        nuevaFecha = leerFecha("Nueva fecha", true);
-        if (nuevaFecha == "0") {
-            std::cout << "\nOperacion cancelada.\n";
-            pausar();
-            return;
-        }
+        nuevaFecha = leerFecha("  ▸ Nueva fecha", true);
+        if (nuevaFecha == "0") { imprimirMensajeAviso("Reprogramacion cancelada."); pausar(); return; }
 
-        nuevaHora = leerHora("Nueva hora");
+        nuevaHora = leerHora("  ▸ Nueva hora", true);
+        if (nuevaHora == "0") { imprimirMensajeAviso("Reprogramacion cancelada."); pausar(); return; }
 
         if (servicio.estaMedicoOcupado(t->getIdMedico(), nuevaFecha, nuevaHora, idTurno)) {
-            std::cout << " " << ROJO << "[!] HORARIO OCUPADO: El medico ya tiene otro turno asignado el " 
-                      << nuevaFecha << " a las " << nuevaHora << " hs. Ingrese otra fecha u hora.\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] HORARIO OCUPADO: El medico ya tiene un turno el "
+                      << nuevaFecha << " a las " << nuevaHora << " hs.\n" << RESET;
         } else if (servicio.estaPacienteOcupado(t->getIdPaciente(), nuevaFecha, nuevaHora, idTurno)) {
-            std::cout << " " << ROJO << "[!] CONFLICTO: El paciente ya posee otro turno programado en ese horario. Ingrese otra fecha u hora.\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] CONFLICTO: El paciente ya posee otro turno en ese mismo horario.\n" << RESET;
         } else {
-            std::cout << " " << VERDE << "[+] Horario disponible para la reprogramacion.\n" << RESET;
+            std::cout << "  " << VERDE << "[✓] Nuevo horario disponible.\n" << RESET;
             break;
         }
     }
 
     try {
         servicio.reprogramarTurno(idTurno, nuevaFecha, nuevaHora);
-        std::cout << "\n" << VERDE << "[OK] El turno fue reprogramado correctamente para el " 
-                  << nuevaFecha << " a las " << nuevaHora << " hs." << RESET << "\n";
+        imprimirMensajeExito("Turno #" + std::to_string(idTurno) + " reprogramado para el " + nuevaFecha + " a las " + nuevaHora + " hs.");
     } catch (const ClinicaException& e) {
-        std::cout << "\n" << ROJO << "[ERROR] " << e.what() << RESET << "\n";
+        imprimirMensajeError(e.what());
     }
 
     pausar();
 }
 
 void InterfazUI::vistaCambiarEstadoTurno() {
-    imprimirBanner("CAMBIO DE ESTADO DE TURNO");
-    mostrarTablaTurnos("HISTORIAL DE TURNOS REGISTRADOS");
-    std::cout << GRIS << "  -> Ingrese el ID del turno a actualizar, o ingrese " << AMARILLO << "0" << GRIS << " para volver atras / cancelar.\n\n" << RESET;
+    imprimirBanner("ACTUALIZACION DE ESTADO DE TURNO");
+    mostrarTablaTurnos("AGENDA DE TURNOS REGISTRADOS");
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del turno a actualizar  •  [0] o [ESC] para volver atras");
 
     int idTurno = 0;
     Turno* t = nullptr;
     while (true) {
-        idTurno = leerEntero("Ingrese ID del turno (o 0 para volver atras): ", 0, 99999);
-        if (idTurno == 0) {
-            std::cout << "\nOperacion cancelada. Regresando al menu...\n";
-            pausar();
-            return;
-        }
+        idTurno = leerEntero("  ▸ ID del turno (o 0/ESC para volver): ", 0, 99999);
+        if (idTurno == 0) return;
 
         t = servicio.buscarTurnoPorId(idTurno);
         if (!t) {
-            std::cout << " " << ROJO << "[!] No existe ningun turno con el ID " << idTurno << ". Ingrese un ID valido de la lista superior (o 0 para volver atras).\n\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] No existe ningun turno con el ID " << idTurno << ".\n" << RESET;
         } else {
             break;
         }
     }
 
-    std::cout << "\nTurno actual:\n" << *t << "\n\n";
-    std::cout << "Seleccione el nuevo estado:\n";
-    std::cout << "  [1] PENDIENTE\n";
-    std::cout << "  [2] ATENDIDO\n";
-    std::cout << "  [3] CANCELADO\n";
-    int opc = leerEntero("Opcion [1-3]: ", 1, 3);
+    std::cout << "\n  " << BLANCO << "Turno actual: " << RESET << *t << "\n\n";
+    std::cout << "  " << TURQUESA << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+    imprimirOpcionMenu("1", "PENDIENTE", "Consulta programada a la espera de atencion", AMARILLO);
+    imprimirOpcionMenu("2", "ATENDIDO", "Consulta medica efectuada correctamente", VERDE);
+    imprimirOpcionMenu("3", "CANCELADO", "Turno anulado (libera el horario)", ROJO);
+    imprimirOpcionMenu("0", "Volver atras", "No realizar cambios", GRIS);
+    std::cout << "  " << TURQUESA << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n\n";
+
+    int opc = leerEntero("  ▸ Nuevo estado [0-3]: ", 0, 3);
+    if (opc == 0) return;
 
     std::string nuevoEst = (opc == 1 ? "PENDIENTE" : (opc == 2 ? "ATENDIDO" : "CANCELADO"));
-
     if (t->getEstado() == nuevoEst) {
-        std::cout << "\n" << AMARILLO << "[!] AVISO: El turno ya se encuentra en estado " << nuevoEst << ". No se realizaron cambios.\n" << RESET;
+        imprimirMensajeAviso("El turno ya se encontraba en estado " + nuevoEst + ". No hubo cambios.");
         pausar();
         return;
     }
 
     try {
         servicio.cambiarEstadoTurno(idTurno, nuevoEst);
-        std::cout << "\n" << VERDE << "[OK] Estado del turno actualizado exitosamente a: " << nuevoEst << RESET << "\n";
+        imprimirMensajeExito("Estado del turno #" + std::to_string(idTurno) + " actualizado a " + nuevoEst + ".");
     } catch (const ClinicaException& e) {
-        std::cout << "\n" << ROJO << "[ERROR] " << e.what() << RESET << "\n";
+        imprimirMensajeError(e.what());
     }
 
     pausar();
 }
 
 void InterfazUI::vistaListarTurnos() {
-    imprimirBanner("LISTADO CRONOLOGICO DE TURNOS");
-    mostrarTablaTurnos("AGENDA CRONOLOGICA COMPLETA");
+    imprimirBanner("AGENDA CRONOLOGICA COMPLETA");
+    mostrarTablaTurnos("TURNOS INDEXADOS EN ARBOL BINARIO (INORDEN)");
     pausar();
 }
 
 void InterfazUI::vistaBuscarTurno() {
-    imprimirBanner("CONSULTA DE TURNO POR ID");
-    mostrarTablaTurnos("HISTORIAL DISPONIBLE");
-    std::cout << GRIS << "  -> Ingrese el ID del turno a consultar, o ingrese " << AMARILLO << "0" << GRIS << " para volver atras / cancelar.\n\n" << RESET;
+    imprimirBanner("CONSULTA DETALLADA DE TURNO");
+    mostrarTablaTurnos("AGENDA DISPONIBLE");
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del turno a consultar  •  [0] o [ESC] para volver atras");
 
     int idTurno = 0;
     Turno* t = nullptr;
     while (true) {
-        idTurno = leerEntero("Ingrese ID de Turno (o 0 para volver atras): ", 0, 99999);
-        if (idTurno == 0) {
-            std::cout << "\nOperacion cancelada. Regresando al menu...\n";
-            pausar();
-            return;
-        }
+        idTurno = leerEntero("  ▸ ID de Turno (o 0/ESC para volver): ", 0, 99999);
+        if (idTurno == 0) return;
 
         t = servicio.buscarTurnoPorId(idTurno);
         if (!t) {
-            std::cout << " " << ROJO << "[!] No existe ningun turno con el ID " << idTurno << ". Ingrese un ID valido de la lista superior (o 0 para volver atras).\n\n" << RESET;
-        } else {
-            break;
-        }
-    }
-
-    std::cout << "\n" << VERDE << "Detalles del turno encontrado:" << RESET << "\n";
-    std::cout << *t << "\n";
-
-    Medico* m = servicio.buscarMedicoPorId(t->getIdMedico());
-    Paciente* p = servicio.buscarPacientePorId(t->getIdPaciente());
-    if (m) std::cout << "  Medico: Dr/a. " << m->getApellido() << ", " << m->getNombre() << " (" << m->getEspecialidad() << ")\n";
-    if (p) std::cout << "  Paciente: " << p->getApellido() << ", " << p->getNombre() << " (OS: " << p->getObraSocial() << ")\n";
-
-    pausar();
-}
-
-void InterfazUI::vistaImprimirComprobante() {
-    imprimirBanner("IMPRESION DE COMPROBANTE OFICIAL");
-    mostrarTablaTurnos("HISTORIAL DE TURNOS REGISTRADOS");
-    std::cout << GRIS << "  -> Ingrese el ID del turno a imprimir, o ingrese " << AMARILLO << "0" << GRIS << " para volver atras / cancelar.\n\n" << RESET;
-
-    int idTurno = 0;
-    Turno* t = nullptr;
-    while (true) {
-        idTurno = leerEntero("Ingrese ID de Turno (o 0 para volver atras): ", 0, 99999);
-        if (idTurno == 0) {
-            std::cout << "\nOperacion cancelada. Regresando al menu...\n";
-            pausar();
-            return;
-        }
-
-        t = servicio.buscarTurnoPorId(idTurno);
-        if (!t) {
-            std::cout << " " << ROJO << "[!] No existe ningun turno con el ID " << idTurno << ". Ingrese un ID valido de la lista superior (o 0 para volver atras).\n\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] No existe ningun turno con el ID " << idTurno << ".\n" << RESET;
         } else {
             break;
         }
@@ -1173,39 +1742,78 @@ void InterfazUI::vistaImprimirComprobante() {
     try {
         servicio.imprimirTicket(idTurno);
     } catch (const ClinicaException& e) {
-        std::cout << "\n" << ROJO << "[ERROR] " << e.what() << RESET << "\n";
+        imprimirMensajeError(e.what());
+    }
+
+    pausar();
+}
+
+void InterfazUI::vistaImprimirComprobante() {
+    imprimirBanner("EMISION DE COMPROBANTE OFICIAL");
+    mostrarTablaTurnos("AGENDA DE TURNOS REGISTRADOS");
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del turno para generar su comprobante  •  [0] o [ESC] para volver");
+
+    int idTurno = 0;
+    Turno* t = nullptr;
+    while (true) {
+        idTurno = leerEntero("  ▸ ID de Turno (o 0/ESC para volver): ", 0, 99999);
+        if (idTurno == 0) return;
+
+        t = servicio.buscarTurnoPorId(idTurno);
+        if (!t) {
+            std::cout << "  " << ROJO << "[✕] No existe ningun turno con el ID " << idTurno << ".\n" << RESET;
+        } else {
+            break;
+        }
+    }
+
+    try {
+        servicio.imprimirTicket(idTurno);
+    } catch (const ClinicaException& e) {
+        imprimirMensajeError(e.what());
     }
 
     pausar();
 }
 
 void InterfazUI::vistaVisualizarArbol() {
-    imprimirBanner("ESQUEMA DE TURNOS EN ARBOL");
-    std::cout << "Visualizacion de los nodos del Arbol Binario generados por fecha y hora:\n";
-    std::cout << GRIS << "(Ramas derechas hacia arriba/derecha, ramas izquierdas hacia abajo/izquierda)\n\n" << RESET;
+    imprimirBanner("ESTRUCTURA DEL ARBOL BINARIO (ABB)");
+    std::cout << "  " << BLANCO << "Indice cronologico de turnos almacenado en memoria y persistido en "
+              << CIAN << "data/arbol_turnos.dat" << RESET << "\n";
+    std::cout << "  " << GRIS << "Leyenda: ◉ Raiz  •  ┌── Rama derecha (posterior)  •  └── Rama izquierda (anterior)\n\n" << RESET;
 
     servicio.mostrarEstructuraArbol();
 
-    std::cout << "\n" << CIAN << "Altura / Profundidad del Arbol calculada recursivamente: " 
-              << servicio.getAlturaArbol() << " niveles\n" << RESET;
+    std::cout << "\n  " << TURQUESA << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+    imprimirLineaCaja(CIAN + "Altura maxima calculada recursivamente: " + BLANCO +
+                      std::to_string(servicio.getAlturaArbol()) + " niveles" + RESET);
+    std::cout << "  " << TURQUESA << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n";
     pausar();
 }
 
-// ==========================================
+// ============================================================================
 // SECCION DE REPORTES Y ESTADISTICAS
-// ==========================================
+// ============================================================================
 
 void InterfazUI::menuReportes() {
     int opc = -1;
     do {
-        imprimirBanner("REPORTES Y ESTADISTICAS");
-        std::cout << "  " << AMARILLO << "[1]" << RESET << " Reporte de turnos por fecha especifica\n";
-        std::cout << "  " << AMARILLO << "[2]" << RESET << " Reporte de turnos por medico\n";
-        std::cout << "  " << AMARILLO << "[3]" << RESET << " Reporte de historial por paciente\n";
-        std::cout << "  " << AMARILLO << "[4]" << RESET << " Estadisticas generales del consultorio\n";
-        std::cout << "  " << ROJO << "[0]" << RESET << " Volver al menu principal\n";
-        std::cout << CIAN << "----------------------------------------------------------------------------------------\n" << RESET;
-        opc = leerEntero("Seleccione una opcion [0-4]: ", 0, 4);
+        imprimirBanner("REPORTES Y ESTADISTICAS CLINICAS");
+
+        std::cout << "  " << TURQUESA << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+        imprimirLineaCaja(CIAN + NEGRITA + "INFORMES OPERATIVOS Y METRICAS" + RESET);
+        std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+        imprimirOpcionMenu("1", "Agenda por fecha", "Consultar turnos de un dia y exportar a archivo");
+        imprimirOpcionMenu("2", "Agenda por medico", "Ver cronograma completo de un profesional especifico");
+        imprimirOpcionMenu("3", "Historial por paciente", "Consultar antecedentes de consultas de un paciente");
+        imprimirOpcionMenu("4", "Tablero de estadisticas", "Metricas visuales, tasas y demanda por especialidad");
+        std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+        imprimirOpcionMenu("0", "Volver al panel principal", "Regresar al menu principal", ROJO);
+        std::cout << "  " << TURQUESA << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n\n";
+
+        imprimirBarraAtajos();
+        opc = leerEntero("  " + CIAN + "▸ " + BLANCO + "Seleccione una opcion [0-4]: " + RESET, 0, 4);
 
         switch (opc) {
             case 1: vistaReportePorFecha(); break;
@@ -1217,36 +1825,40 @@ void InterfazUI::menuReportes() {
 }
 
 void InterfazUI::vistaReportePorFecha() {
-    imprimirBanner("REPORTE DE TURNOS POR FECHA");
-    std::string fecha = leerFecha("Fecha a consultar", true);
-    if (fecha == "0") {
-        std::cout << "\nOperacion cancelada.\n";
-        pausar();
-        return;
-    }
+    imprimirBanner("REPORTE DE AGENDA POR FECHA");
+    imprimirBarraAtajos("Ingrese una fecha valida en formato DD/MM/AAAA  •  [0] o [ESC] para volver");
+
+    std::string fecha = leerFecha("  ▸ Fecha a consultar", true);
+    if (fecha == "0") return;
 
     auto lista = servicio.filtrarTurnosPorFecha(fecha);
     std::stringstream buffer;
-    buffer << "Turnos programados para el dia " << fecha << ":\n\n";
+    buffer << "CLINICA CENTRAL - REPORTE DE TURNOS DEL DIA " << fecha << "\n";
+    buffer << "=======================================================================\n\n";
 
     if (lista.empty()) {
-        std::cout << "\nNo hay turnos registrados en la fecha " << fecha << ".\n";
+        imprimirMensajeAviso("No hay turnos programados para el dia " + fecha + ".");
     } else {
+        std::cout << "\n  " << CIAN << NEGRITA << "Turnos registrados para el " << fecha << " (" << lista.size() << "):" << RESET << "\n\n";
         for (const auto& t : lista) {
             Medico* m = servicio.buscarMedicoPorId(t.getIdMedico());
             Paciente* p = servicio.buscarPacientePorId(t.getIdPaciente());
-            buffer << "  Hora: " << t.getHora() 
-                   << " | Dr. " << (m ? m->getApellido() : "?") 
-                   << " | Paciente: " << (p ? p->getApellido() : "?") 
-                   << " | Estado: " << t.getEstado() 
-                   << " | Motivo: " << t.getMotivo() << "\n";
+            std::string linea = "  • " + t.getHora() + " hs  |  " +
+                                (m ? m->getEspecialidad() + " - Dr. " + m->getApellido() : "Medico ?") +
+                                "  |  Paciente: " + (p ? p->getApellido() + ", " + p->getNombre() : "?") +
+                                "  |  [" + t.getEstado() + "]  |  " + t.getMotivo();
+            std::cout << "  " << linea << "\n";
+            buffer << linea << "\n";
         }
-        std::cout << buffer.str();
 
-        if (confirmarAccion("\nDesea exportar este reporte a un archivo de texto?")) {
-            std::string nom = "reporte_fecha_" + fecha.substr(0, 2) + "_" + fecha.substr(3, 2) + ".txt";
-            servicio.exportarReporteTexto(nom, buffer.str());
-            std::cout << VERDE << "[OK] Reporte exportado en data/" << nom << RESET << "\n";
+        if (confirmarAccion("\n  ¿Desea exportar este reporte a un archivo de texto en data/?")) {
+            std::string nom = "reporte_fecha_" + fecha.substr(0, 2) + "_" + fecha.substr(3, 2) + "_" + fecha.substr(6, 4) + ".txt";
+            try {
+                servicio.exportarReporteTexto(nom, buffer.str());
+                imprimirMensajeExito("Reporte exportado correctamente en data/" + nom);
+            } catch (const ClinicaException& e) {
+                imprimirMensajeError(e.what());
+            }
         }
     }
 
@@ -1254,50 +1866,54 @@ void InterfazUI::vistaReportePorFecha() {
 }
 
 void InterfazUI::vistaReportePorMedico() {
-    imprimirBanner("REPORTE DE TURNOS POR MEDICO");
-    mostrarTablaMedicos("HISTORIAL DE MEDICOS REGISTRADOS");
-    std::cout << GRIS << "  -> Ingrese el ID del medico a consultar, o ingrese " << AMARILLO << "0" << GRIS << " para volver atras / cancelar.\n\n" << RESET;
+    imprimirBanner("REPORTE DE AGENDA POR PROFESIONAL");
+    mostrarTablaMedicos("STAFF MEDICO REGISTRADO");
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del profesional  •  [0] o [ESC] para volver atras");
 
     int idMed = 0;
     Medico* m = nullptr;
     while (true) {
-        idMed = leerEntero("Ingrese ID del Medico (o 0 para volver atras): ", 0, 99999);
-        if (idMed == 0) {
-            std::cout << "\nOperacion cancelada. Regresando al menu...\n";
-            pausar();
-            return;
-        }
+        idMed = leerEntero("  ▸ ID del Medico (o 0/ESC para volver): ", 0, 99999);
+        if (idMed == 0) return;
 
         m = servicio.buscarMedicoPorId(idMed);
         if (!m) {
-            std::cout << " " << ROJO << "[!] No existe ningun medico con el ID " << idMed << ". Ingrese un ID valido de la lista superior (o 0 para volver atras).\n\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] No existe ningun medico con el ID " << idMed << ".\n" << RESET;
         } else {
             break;
         }
     }
 
     std::stringstream buffer;
-    buffer << "Agenda de turnos para Dr/a. " << m->getApellido() << ", " << m->getNombre() 
-           << " (" << m->getEspecialidad() << "):\n\n";
+    buffer << "CLINICA CENTRAL - AGENDA DE DR/A. " << m->getApellido() << ", " << m->getNombre()
+           << " (" << m->getEspecialidad() << " - " << m->getMatricula() << ")\n";
+    buffer << "=======================================================================\n\n";
 
     auto lista = servicio.filtrarTurnosPorMedico(idMed);
     if (lista.empty()) {
-        std::cout << "\nEl profesional no tiene turnos registrados.\n";
+        imprimirMensajeAviso("Dr/a. " + m->getApellido() + " no posee turnos registrados en la agenda.");
     } else {
+        std::cout << "\n  " << CIAN << NEGRITA << "Turnos de Dr/a. " << m->getApellido()
+                  << " (" << m->getEspecialidad() << "):" << RESET << "\n\n";
         for (const auto& t : lista) {
             Paciente* p = servicio.buscarPacientePorId(t.getIdPaciente());
-            buffer << "  Turno #" << t.getIdTurno() 
-                   << " | " << t.getFecha() << " " << t.getHora() 
-                   << " | Paciente: " << (p ? p->getApellido() + " (DNI " + p->getDni() + ")" : "?")
-                   << " | Estado: " << t.getEstado() 
-                   << " | Motivo: " << t.getMotivo() << "\n";
+            std::string linea = "  • Turno #" + std::to_string(t.getIdTurno()) + "  |  " +
+                                t.getFecha() + " " + t.getHora() + " hs  |  Paciente: " +
+                                (p ? p->getApellido() + ", " + p->getNombre() + " (DNI " + p->getDni() + ")" : "?") +
+                                "  |  [" + t.getEstado() + "]  |  " + t.getMotivo();
+            std::cout << "  " << linea << "\n";
+            buffer << linea << "\n";
         }
-        std::cout << buffer.str();
 
-        if (confirmarAccion("\nDesea exportar este reporte a archivo?")) {
+        if (confirmarAccion("\n  ¿Desea exportar esta agenda a un archivo en data/?")) {
             std::string nom = "reporte_medico_" + std::to_string(idMed) + ".txt";
-            servicio.exportarReporteTexto(nom, buffer.str());
-            std::cout << VERDE << "[OK] Reporte exportado en data/" << nom << RESET << "\n";
+            try {
+                servicio.exportarReporteTexto(nom, buffer.str());
+                imprimirMensajeExito("Reporte exportado correctamente en data/" + nom);
+            } catch (const ClinicaException& e) {
+                imprimirMensajeError(e.what());
+            }
         }
     }
 
@@ -1305,50 +1921,53 @@ void InterfazUI::vistaReportePorMedico() {
 }
 
 void InterfazUI::vistaReportePorPaciente() {
-    imprimirBanner("HISTORIAL DE TURNOS POR PACIENTE");
-    mostrarTablaPacientes("HISTORIAL DE PACIENTES REGISTRADOS");
-    std::cout << GRIS << "  -> Ingrese el ID del paciente a consultar, o ingrese " << AMARILLO << "0" << GRIS << " para volver atras / cancelar.\n\n" << RESET;
+    imprimirBanner("HISTORIAL DE CONSULTAS POR PACIENTE");
+    mostrarTablaPacientes("PADRON DE PACIENTES");
+    std::cout << "\n";
+    imprimirBarraAtajos("Ingrese el ID del paciente  •  [0] o [ESC] para volver atras");
 
     int idPac = 0;
     Paciente* p = nullptr;
     while (true) {
-        idPac = leerEntero("Ingrese ID del Paciente (o 0 para volver atras): ", 0, 99999);
-        if (idPac == 0) {
-            std::cout << "\nOperacion cancelada. Regresando al menu...\n";
-            pausar();
-            return;
-        }
+        idPac = leerEntero("  ▸ ID del Paciente (o 0/ESC para volver): ", 0, 99999);
+        if (idPac == 0) return;
 
         p = servicio.buscarPacientePorId(idPac);
         if (!p) {
-            std::cout << " " << ROJO << "[!] No existe ningun paciente con el ID " << idPac << ". Ingrese un ID valido de la lista superior (o 0 para volver atras).\n\n" << RESET;
+            std::cout << "  " << ROJO << "[✕] No existe ningun paciente con el ID " << idPac << ".\n" << RESET;
         } else {
             break;
         }
     }
 
     std::stringstream buffer;
-    buffer << "Historial clinico de turnos para: " << p->getApellido() << ", " << p->getNombre() 
-           << " (DNI: " << p->getDni() << "):\n\n";
+    buffer << "CLINICA CENTRAL - HISTORIAL DE TURNOS DE " << p->getApellido() << ", " << p->getNombre()
+           << " (DNI " << p->getDni() << " - " << p->getObraSocial() << ")\n";
+    buffer << "=======================================================================\n\n";
 
     auto lista = servicio.filtrarTurnosPorPaciente(idPac);
     if (lista.empty()) {
-        std::cout << "\nEl paciente no tiene turnos registrados.\n";
+        imprimirMensajeAviso("El paciente " + p->getApellido() + ", " + p->getNombre() + " no posee turnos registrados.");
     } else {
+        std::cout << "\n  " << CIAN << NEGRITA << "Historial de " << p->getApellido() << ", " << p->getNombre() << ":" << RESET << "\n\n";
         for (const auto& t : lista) {
             Medico* m = servicio.buscarMedicoPorId(t.getIdMedico());
-            buffer << "  Turno #" << t.getIdTurno() 
-                   << " | " << t.getFecha() << " " << t.getHora() 
-                   << " | Dr/a: " << (m ? m->getApellido() + " (" + m->getEspecialidad() + ")" : "?")
-                   << " | Estado: " << t.getEstado() 
-                   << " | Motivo: " << t.getMotivo() << "\n";
+            std::string linea = "  • Turno #" + std::to_string(t.getIdTurno()) + "  |  " +
+                                t.getFecha() + " " + t.getHora() + " hs  |  " +
+                                (m ? m->getEspecialidad() + " - Dr/a. " + m->getApellido() : "?") +
+                                "  |  [" + t.getEstado() + "]  |  " + t.getMotivo();
+            std::cout << "  " << linea << "\n";
+            buffer << linea << "\n";
         }
-        std::cout << buffer.str();
 
-        if (confirmarAccion("\nDesea exportar este historial a archivo?")) {
+        if (confirmarAccion("\n  ¿Desea exportar este historial a un archivo en data/?")) {
             std::string nom = "reporte_paciente_" + std::to_string(idPac) + ".txt";
-            servicio.exportarReporteTexto(nom, buffer.str());
-            std::cout << VERDE << "[OK] Historial exportado en data/" << nom << RESET << "\n";
+            try {
+                servicio.exportarReporteTexto(nom, buffer.str());
+                imprimirMensajeExito("Historial exportado correctamente en data/" + nom);
+            } catch (const ClinicaException& e) {
+                imprimirMensajeError(e.what());
+            }
         }
     }
 
@@ -1356,36 +1975,45 @@ void InterfazUI::vistaReportePorPaciente() {
 }
 
 void InterfazUI::vistaEstadisticas() {
-    imprimirBanner("ESTADISTICAS GENERALES");
+    imprimirBanner("TABLERO DE ESTADISTICAS GENERALES");
 
     int totalTurnos = 0, pendientes = 0, atendidos = 0, cancelados = 0;
     servicio.obtenerEstadisticas(totalTurnos, pendientes, atendidos, cancelados);
 
-    int totalMedicos = servicio.getMedicos().size();
+    int totalMedicos = static_cast<int>(servicio.getMedicos().size());
     int medicosActivos = 0;
     for (const auto& m : servicio.getMedicos()) if (m.isActivo()) medicosActivos++;
 
-    int totalPacientes = servicio.getPacientes().size();
+    int totalPacientes = static_cast<int>(servicio.getPacientes().size());
     int pacientesActivos = 0;
     for (const auto& p : servicio.getPacientes()) if (p.isActivo()) pacientesActivos++;
 
-    std::cout << BLANCO << NEGRITA << "RESUMEN DE PROFESIONALES Y PACIENTES:\n" << RESET;
-    std::cout << "  Total de medicos registrados: " << totalMedicos << " (" << VERDE << medicosActivos << " activos" << RESET << ")\n";
-    std::cout << "  Total de pacientes en padron: " << totalPacientes << " (" << VERDE << pacientesActivos << " activos" << RESET << ")\n";
-    std::cout << "  Total de personas en memoria (static): " << CIAN << Persona::getTotalPersonas() << RESET << "\n\n";
+    std::cout << "  " << TURQUESA << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
+    imprimirLineaCaja(CIAN + NEGRITA + "RESUMEN OPERATIVO DEL CONSULTORIO" + RESET);
+    std::cout << "  " << TURQUESA << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
+    imprimirLineaCaja(GRIS + "Staff medico registrado       : " + RESET + BLANCO + std::to_string(totalMedicos) +
+                      " totales  (" + VERDE + std::to_string(medicosActivos) + " activos" + RESET + ", " +
+                      ROJO + std::to_string(totalMedicos - medicosActivos) + " baja logica" + RESET + ")");
+    imprimirLineaCaja(GRIS + "Padron de pacientes           : " + RESET + BLANCO + std::to_string(totalPacientes) +
+                      " totales  (" + VERDE + std::to_string(pacientesActivos) + " activos" + RESET + ", " +
+                      ROJO + std::to_string(totalPacientes - pacientesActivos) + " baja logica" + RESET + ")");
+    imprimirLineaCaja(GRIS + "Turnos registrados (historico): " + RESET + BLANCO + std::to_string(totalTurnos) +
+                      " turnos  •  Altura del Arbol ABB: " + CIAN + std::to_string(servicio.getAlturaArbol()) + " niveles" + RESET);
+    imprimirLineaCaja(GRIS + "Instancias Persona en memoria : " + RESET + AZUL + std::to_string(Persona::getTotalPersonas()) +
+                      GRIS + " (contador estatico de POO)" + RESET);
+    std::cout << "  " << TURQUESA << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n\n";
 
-    std::cout << BLANCO << NEGRITA << "RESUMEN DE GESTION DE TURNOS:\n" << RESET;
-    std::cout << "  Total historico de turnos:    " << totalTurnos << "\n";
-    std::cout << "  Turnos pendientes:            " << AMARILLO << pendientes << RESET << "\n";
-    std::cout << "  Turnos atendidos:             " << VERDE << atendidos << RESET << "\n";
-    std::cout << "  Turnos cancelados:            " << ROJO << cancelados << RESET << "\n\n";
+    std::cout << "  " << AMARILLO << NEGRITA << "▸ DISTRIBUCION DE TURNOS POR ESTADO" << RESET << "\n\n";
+    imprimirBarraProgreso("Pendientes de atencion", pendientes, totalTurnos, AMARILLO);
+    imprimirBarraProgreso("Atendidos efectivamente", atendidos, totalTurnos, VERDE);
+    imprimirBarraProgreso("Cancelados", cancelados, totalTurnos, ROJO);
 
-    if (totalTurnos > 0) {
-        double porcAtendidos = (atendidos * 100.0) / totalTurnos;
-        double porcCancelados = (cancelados * 100.0) / totalTurnos;
-        std::cout << std::fixed << std::setprecision(1);
-        std::cout << "  Tasa de atencion efectiva:    " << VERDE << porcAtendidos << "%" << RESET << "\n";
-        std::cout << "  Tasa de cancelacion:          " << ROJO << porcCancelados << "%" << RESET << "\n";
+    auto porEsp = servicio.obtenerTurnosPorEspecialidad();
+    if (!porEsp.empty()) {
+        std::cout << "\n  " << AMARILLO << NEGRITA << "▸ DEMANDA POR ESPECIALIDAD MEDICA" << RESET << "\n\n";
+        for (const auto& par : porEsp) {
+            imprimirBarraProgreso(par.first, par.second, totalTurnos, CIAN);
+        }
     }
 
     pausar();

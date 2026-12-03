@@ -4,8 +4,8 @@
 #include <exception>
 #include <string>
 
-// Clase base para las excepciones del sistema
-// Hereda de std::exception para mantener compatibilidad con el manejo estandar de C++
+// Clase base para las excepciones del sistema.
+// Hereda de std::exception para mantener compatibilidad con el manejo estandar de C++.
 class ClinicaException : public std::exception {
 protected:
     std::string mensaje;
@@ -23,14 +23,14 @@ public:
         : ClinicaException(msg) {}
 };
 
-// Se lanza cuando no existe el medico, paciente o turno solicitado
+// Se lanza cuando no existe el medico, paciente, turno o usuario solicitado
 class EntidadNoEncontradaException : public ClinicaException {
 public:
     explicit EntidadNoEncontradaException(const std::string& msg = "La entidad buscada no existe en el sistema.")
         : ClinicaException(msg) {}
 };
 
-// Se lanza cuando el usuario ingresa un dato que no cumple el formato esperado
+// Se lanza cuando el usuario ingresa un dato que no cumple el formato o seguridad esperada
 class DatoInvalidoException : public ClinicaException {
 public:
     explicit DatoInvalidoException(const std::string& msg = "El dato ingresado es invalido.")
@@ -51,5 +51,11 @@ public:
         : ClinicaException(msg) {}
 };
 
-#endif // EXCEPCIONES_H
+// Se lanza ante fallos de autenticacion, cuenta inactiva o limite de intentos excedido
+class AutenticacionException : public ClinicaException {
+public:
+    explicit AutenticacionException(const std::string& msg = "Credenciales invalidas o acceso denegado.")
+        : ClinicaException(msg) {}
+};
 
+#endif // EXCEPCIONES_H
