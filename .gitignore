@@ -9,9 +9,13 @@ obj/
 
 # IDEs y editores
 .vscode/
+.vs/
 .idea/
+out/
 *.suo
 *.user
+*.layout
+*.depend
 
 # Archivos de respaldo y comprimidos
 *.bak
