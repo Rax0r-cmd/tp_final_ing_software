@@ -68,6 +68,7 @@ namespace Validaciones {
     std::string aMinusculasAscii(const std::string& texto);
     std::string obtenerFechaActualStr();
     std::string obtenerHoraActualStr();
+    void mostrarErrorBucle(const std::string& mensajeError, bool& huboError, int lineasPrompt = 1);
     void pausar();
     void limpiarPantalla();
 }

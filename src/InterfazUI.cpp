@@ -650,11 +650,12 @@ void InterfazUI::vistaAltaUsuario() {
     imprimirBarraAtajos("Complete los datos del nuevo operador  •  [0] o [ESC] para cancelar");
 
     std::string username;
+    bool errUsr = false;
     while (true) {
         username = leerUsuario("  ▸ Nombre de usuario (ej: m.lopez, recepcion2): ", true);
         if (username == "0") return;
         if (servicio.buscarUsuarioPorUsername(username) != nullptr) {
-            std::cout << "  " << ROJO << "[✕] El usuario '" << username << "' ya existe. Elija otro nombre." << RESET << "\n";
+            mostrarErrorBucle("[✕] El usuario '" + username + "' ya existe. Elija otro nombre.", errUsr);
         } else {
             break;
         }
@@ -700,12 +701,13 @@ void InterfazUI::vistaCambiarEstadoUsuario() {
 
     int id = 0;
     Usuario* u = nullptr;
+    bool errId = false;
     while (true) {
         id = leerEntero("  ▸ ID de operador (o 0/ESC para volver): ", 0, 99999);
         if (id == 0) return;
         u = servicio.buscarUsuarioPorId(id);
         if (!u) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun operador con el ID " << id << "." << RESET << "\n";
+            mostrarErrorBucle("[✕] No existe ningun operador con el ID " + std::to_string(id) + ".", errId);
         } else {
             break;
         }
@@ -767,6 +769,7 @@ void InterfazUI::vistaAltaMedico() {
     // Chequeamos el DNI apenas lo escribe para avisarle si ya esta cargado
     std::string dni;
     Paciente* pacMismoDni = nullptr;
+    bool errDni = false;
     while (true) {
         dni = leerDNI("  ▸ DNI (7 u 8 digitos sin puntos): ", true);
         if (dni == "0") {
@@ -777,18 +780,16 @@ void InterfazUI::vistaAltaMedico() {
 
         Medico* existente = servicio.buscarMedicoPorDni(dni);
         if (existente != nullptr) {
-            std::cout << "  " << ROJO << "[✕] El DNI " << dni << " ya pertenece a Dr/a. "
-                      << existente->getApellido() << ", " << existente->getNombre()
-                      << " (" << (existente->isActivo() ? "Activo" : "Baja logica") << "). Ingrese otro DNI.\n" << RESET;
+            mostrarErrorBucle("[✕] El DNI " + dni + " ya pertenece a Dr/a. " + existente->getApellido() +
+                              " (" + (existente->isActivo() ? "Activo" : "Baja") + "). Ingrese otro.", errDni);
             continue;
         }
 
         // Si ya figura como paciente, revisamos que tenga edad valida para medico
         pacMismoDni = servicio.buscarPacientePorDni(dni);
         if (pacMismoDni != nullptr && !esEdadValida(pacMismoDni->getEdad(), 22, 90)) {
-            std::cout << "  " << ROJO << "[✕] El DNI " << dni << " ya esta registrado en pacientes como "
-                      << pacMismoDni->getApellido() << ", " << pacMismoDni->getNombre() << " ("
-                      << pacMismoDni->getEdad() << " anos). No puede darse de alta como medico (minimo 22 anos).\n" << RESET;
+            mostrarErrorBucle("[✕] DNI de paciente " + pacMismoDni->getApellido() + " (" +
+                              std::to_string(pacMismoDni->getEdad()) + " anos): no puede ser medico (min 22).", errDni);
             pacMismoDni = nullptr;
             continue;
         }
@@ -819,14 +820,14 @@ void InterfazUI::vistaAltaMedico() {
 
     // Chequeamos la matricula apenas la escribe; el "MN-" ya aparece escrito solo
     std::string matricula;
+    bool errMat = false;
     while (true) {
         matricula = leerMatricula("  ▸ Matricula (ingrese solo el numero, ej 45120 | 0/ESC cancela): ", true);
         if (matricula == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
         Medico* existenteMat = servicio.buscarMedicoPorMatricula(matricula);
         if (existenteMat != nullptr) {
-            std::cout << "  " << ROJO << "[✕] La matricula " << matricula
-                      << " ya pertenece a Dr/a. " << existenteMat->getApellido() << ". Ingrese una diferente.\n" << RESET;
+            mostrarErrorBucle("[✕] La matricula " + matricula + " ya pertenece a Dr/a. " + existenteMat->getApellido() + ". Ingrese otra.", errMat);
         } else {
             break;
         }
@@ -863,13 +864,14 @@ void InterfazUI::vistaModificarMedico() {
 
     int id = 0;
     Medico* m = nullptr;
+    bool errId = false;
     while (true) {
         id = leerEntero("  ▸ ID del medico (o 0/ESC para volver): ", 0, 99999);
         if (id == 0) return;
 
         m = servicio.buscarMedicoPorId(id);
         if (!m) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun medico con el ID " << id << ". Verifique la tabla superior.\n" << RESET;
+            mostrarErrorBucle("[✕] No existe ningun medico con el ID " + std::to_string(id) + ". Verifique la tabla superior.", errId);
         } else {
             break;
         }
@@ -893,14 +895,14 @@ void InterfazUI::vistaModificarMedico() {
     if (nuevoTel == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
     std::string nuevaMat;
+    bool errMat = false;
     while (true) {
         nuevaMat = leerMatricula("  ▸ Nueva Matricula (solo el numero, ej 45120 | 0/ESC cancela): ", true);
         if (nuevaMat == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
         Medico* existenteMat = servicio.buscarMedicoPorMatricula(nuevaMat);
         if (existenteMat != nullptr && existenteMat->getId() != id) {
-            std::cout << "  " << ROJO << "[✕] La matricula " << nuevaMat
-                      << " ya pertenece a Dr/a. " << existenteMat->getApellido() << ". Ingrese otra.\n" << RESET;
+            mostrarErrorBucle("[✕] La matricula " + nuevaMat + " ya pertenece a Dr/a. " + existenteMat->getApellido() + ". Ingrese otra.", errMat);
         } else {
             break;
         }
@@ -927,13 +929,14 @@ void InterfazUI::vistaBajaMedico() {
 
     int id = 0;
     Medico* m = nullptr;
+    bool errId = false;
     while (true) {
         id = leerEntero("  ▸ ID del medico (o 0/ESC para volver): ", 0, 99999);
         if (id == 0) return;
 
         m = servicio.buscarMedicoPorId(id);
         if (!m) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun medico con el ID " << id << ".\n" << RESET;
+            mostrarErrorBucle("[✕] No existe ningun medico con el ID " + std::to_string(id) + ".", errId);
         } else {
             break;
         }
@@ -978,13 +981,14 @@ void InterfazUI::vistaReactivarMedico() {
 
     int id = 0;
     Medico* m = nullptr;
+    bool errId = false;
     while (true) {
         id = leerEntero("  ▸ ID del medico (o 0/ESC para volver): ", 0, 99999);
         if (id == 0) return;
 
         m = servicio.buscarMedicoPorId(id);
         if (!m) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun medico con el ID " << id << ".\n" << RESET;
+            mostrarErrorBucle("[✕] No existe ningun medico con el ID " + std::to_string(id) + ".", errId);
         } else {
             break;
         }
@@ -1034,12 +1038,14 @@ void InterfazUI::vistaBuscarMedico() {
     if (opc == 1) {
         std::cout << "\n";
         mostrarTablaMedicos("NOMINA DISPONIBLE", false);
+        std::cout << "\n";
+        bool errId = false;
         while (true) {
-            int id = leerEntero("\n  ▸ Ingrese ID (o 0/ESC para volver): ", 0, 99999);
+            int id = leerEntero("  ▸ Ingrese ID (o 0/ESC para volver): ", 0, 99999);
             if (id == 0) return;
             m = servicio.buscarMedicoPorId(id);
             if (!m) {
-                std::cout << "  " << ROJO << "[✕] No existe ningun medico con el ID " << id << ".\n" << RESET;
+                mostrarErrorBucle("[✕] No existe ningun medico con el ID " + std::to_string(id) + ".", errId);
             } else {
                 break;
             }
@@ -1101,15 +1107,15 @@ void InterfazUI::vistaAltaPaciente() {
     // Chequeamos el DNI apenas lo escribe para avisarle si ya esta cargado
     std::string dni;
     Medico* medMismoDni = nullptr;
+    bool errDni = false;
     while (true) {
         dni = leerDNI("  ▸ DNI (7 u 8 digitos sin puntos): ", true);
         if (dni == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
         Paciente* existente = servicio.buscarPacientePorDni(dni);
         if (existente != nullptr) {
-            std::cout << "  " << ROJO << "[✕] El DNI " << dni << " ya pertenece al paciente "
-                      << existente->getApellido() << ", " << existente->getNombre()
-                      << " (" << (existente->isActivo() ? "Activo" : "Baja logica") << "). Ingrese otro DNI.\n" << RESET;
+            mostrarErrorBucle("[✕] El DNI " + dni + " ya pertenece a " + existente->getApellido() +
+                              " (" + (existente->isActivo() ? "Activo" : "Baja") + "). Ingrese otro.", errDni);
         } else {
             medMismoDni = servicio.buscarMedicoPorDni(dni);
             break;
@@ -1146,12 +1152,12 @@ void InterfazUI::vistaAltaPaciente() {
         nroAfiliado = "S/N";
         std::cout << "  " << AZUL << "[i] Cobertura Particular detectada: Nro de Afiliado asignado automaticamente como 'S/N'." << RESET << "\n";
     } else {
+        bool errAf = false;
         while (true) {
             nroAfiliado = leerNumeroAfiliado("  ▸ Nro de Afiliado de " + obraSocial + " (ej: 210-987654-1): ", true);
             if (nroAfiliado == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
             if (aMayusculasAscii(nroAfiliado) == "S/N") {
-                std::cout << "  " << ROJO << "[✕] Como tiene Obra Social (" << obraSocial
-                          << "), debe ingresar su numero de credencial y no 'S/N'.\n" << RESET;
+                mostrarErrorBucle("[✕] Con Obra Social (" + obraSocial + ") debe ingresar su credencial, no 'S/N'.", errAf);
             } else {
                 break;
             }
@@ -1176,13 +1182,14 @@ void InterfazUI::vistaModificarPaciente() {
 
     int id = 0;
     Paciente* p = nullptr;
+    bool errId = false;
     while (true) {
         id = leerEntero("  ▸ ID del paciente (o 0/ESC para volver): ", 0, 99999);
         if (id == 0) return;
 
         p = servicio.buscarPacientePorId(id);
         if (!p) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun paciente con el ID " << id << ".\n" << RESET;
+            mostrarErrorBucle("[✕] No existe ningun paciente con el ID " + std::to_string(id) + ".", errId);
         } else {
             break;
         }
@@ -1213,12 +1220,12 @@ void InterfazUI::vistaModificarPaciente() {
         af = "S/N";
         std::cout << "  " << AZUL << "[i] Cobertura Particular: Nro de Afiliado establecido como 'S/N'." << RESET << "\n";
     } else {
+        bool errAf = false;
         while (true) {
             af = leerNumeroAfiliado("  ▸ Nuevo Nro de Afiliado de " + os + " (ej: 210-987654-1): ", true);
             if (af == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
             if (aMayusculasAscii(af) == "S/N") {
-                std::cout << "  " << ROJO << "[✕] Como tiene Obra Social (" << os
-                          << "), debe ingresar su numero de credencial y no 'S/N'.\n" << RESET;
+                mostrarErrorBucle("[✕] Con Obra Social (" + os + ") debe ingresar su credencial, no 'S/N'.", errAf);
             } else {
                 break;
             }
@@ -1243,13 +1250,14 @@ void InterfazUI::vistaBajaPaciente() {
 
     int id = 0;
     Paciente* p = nullptr;
+    bool errId = false;
     while (true) {
         id = leerEntero("  ▸ ID del paciente (o 0/ESC para volver): ", 0, 99999);
         if (id == 0) return;
 
         p = servicio.buscarPacientePorId(id);
         if (!p) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun paciente con el ID " << id << ".\n" << RESET;
+            mostrarErrorBucle("[✕] No existe ningun paciente con el ID " + std::to_string(id) + ".", errId);
         } else {
             break;
         }
@@ -1294,13 +1302,14 @@ void InterfazUI::vistaReactivarPaciente() {
 
     int id = 0;
     Paciente* p = nullptr;
+    bool errId = false;
     while (true) {
         id = leerEntero("  ▸ ID del paciente (o 0/ESC para volver): ", 0, 99999);
         if (id == 0) return;
 
         p = servicio.buscarPacientePorId(id);
         if (!p) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun paciente con el ID " << id << ".\n" << RESET;
+            mostrarErrorBucle("[✕] No existe ningun paciente con el ID " + std::to_string(id) + ".", errId);
         } else {
             break;
         }
@@ -1350,12 +1359,14 @@ void InterfazUI::vistaBuscarPaciente() {
     if (opc == 1) {
         std::cout << "\n";
         mostrarTablaPacientes("PADRON DISPONIBLE", false);
+        std::cout << "\n";
+        bool errId = false;
         while (true) {
-            int id = leerEntero("\n  ▸ Ingrese ID (o 0/ESC para volver): ", 0, 99999);
+            int id = leerEntero("  ▸ Ingrese ID (o 0/ESC para volver): ", 0, 99999);
             if (id == 0) return;
             p = servicio.buscarPacientePorId(id);
             if (!p) {
-                std::cout << "  " << ROJO << "[✕] No existe ningun paciente con el ID " << id << ".\n" << RESET;
+                mostrarErrorBucle("[✕] No existe ningun paciente con el ID " + std::to_string(id) + ".", errId);
             } else {
                 break;
             }
@@ -1442,6 +1453,7 @@ void InterfazUI::vistaAsignarTurno() {
 
     int idPac = 0;
     Paciente* pac = nullptr;
+    bool errPac = false;
     while (true) {
         idPac = leerEntero("  ▸ ID del Paciente (o 0/ESC para cancelar): ", 0, 99999);
         if (idPac == 0) {
@@ -1452,9 +1464,9 @@ void InterfazUI::vistaAsignarTurno() {
 
         pac = servicio.buscarPacientePorId(idPac);
         if (!pac) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun paciente con el ID " << idPac << ". Verifique la lista superior.\n" << RESET;
+            mostrarErrorBucle("[✕] No existe ningun paciente con el ID " + std::to_string(idPac) + ". Verifique la lista.", errPac);
         } else if (!pac->isActivo()) {
-            std::cout << "  " << ROJO << "[✕] El paciente " << pac->getApellido() << " esta en BAJA LOGICA. Seleccione un paciente activo.\n" << RESET;
+            mostrarErrorBucle("[✕] El paciente " + pac->getApellido() + " esta en BAJA LOGICA. Elija uno activo.", errPac);
         } else {
             break;
         }
@@ -1486,6 +1498,7 @@ void InterfazUI::vistaAsignarTurno() {
     std::cout << "  " << TURQUESA << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n\n";
 
     std::string especialidadElegida;
+    bool errEsp = false;
     while (true) {
         int opcEsp = leerEntero("  ▸ Seleccione Especialidad [0-" + std::to_string(opcionVerTodos) + "]: ", 0, opcionVerTodos);
         if (opcEsp == 0) {
@@ -1497,7 +1510,7 @@ void InterfazUI::vistaAsignarTurno() {
         especialidadElegida = (opcEsp == opcionVerTodos) ? "" : especialidades[static_cast<size_t>(opcEsp - 1)];
         std::string errEdadEsp;
         if (!especialidadElegida.empty() && !servicio.esEdadCompatibleConEspecialidad(pac->getEdad(), especialidadElegida, errEdadEsp)) {
-            std::cout << "  " << ROJO << "[✕] " << errEdadEsp << " Elija otra especialidad.\n" << RESET;
+            mostrarErrorBucle("[✕] " + errEdadEsp, errEsp);
         } else {
             break;
         }
@@ -1518,6 +1531,7 @@ void InterfazUI::vistaAsignarTurno() {
 
     int idMed = 0;
     Medico* med = nullptr;
+    bool errMed = false;
     while (true) {
         idMed = leerEntero("  ▸ ID del Profesional (o 0/ESC para cancelar): ", 0, 99999);
         if (idMed == 0) {
@@ -1529,16 +1543,15 @@ void InterfazUI::vistaAsignarTurno() {
         med = servicio.buscarMedicoPorId(idMed);
         std::string errEdadMed;
         if (!med) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun medico con el ID " << idMed << ".\n" << RESET;
+            mostrarErrorBucle("[✕] No existe ningun medico con el ID " + std::to_string(idMed) + ".", errMed);
         } else if (!med->isActivo()) {
-            std::cout << "  " << ROJO << "[✕] Dr/a. " << med->getApellido() << " esta en BAJA LOGICA. Elija un profesional activo.\n" << RESET;
+            mostrarErrorBucle("[✕] Dr/a. " + med->getApellido() + " esta en BAJA LOGICA. Elija uno activo.", errMed);
         } else if (!especialidadElegida.empty() && med->getEspecialidad() != especialidadElegida) {
-            std::cout << "  " << ROJO << "[✕] Dr/a. " << med->getApellido() << " atiende " << med->getEspecialidad()
-                      << ", no " << especialidadElegida << ". Seleccione un ID de la lista filtrada.\n" << RESET;
+            mostrarErrorBucle("[✕] Dr/a. " + med->getApellido() + " atiende " + med->getEspecialidad() + ", no " + especialidadElegida + ".", errMed);
         } else if (med->getDni() == pac->getDni()) {
-            std::cout << "  " << ROJO << "[✕] Un profesional no puede asignarse un turno para atenderse a si mismo. Elija otro medico.\n" << RESET;
+            mostrarErrorBucle("[✕] Un profesional no puede sacarse turno para atenderse a si mismo.", errMed);
         } else if (!servicio.esEdadCompatibleConEspecialidad(pac->getEdad(), med->getEspecialidad(), errEdadMed)) {
-            std::cout << "  " << ROJO << "[✕] " << errEdadMed << " Elija otro profesional.\n" << RESET;
+            mostrarErrorBucle("[✕] " + errEdadMed, errMed);
         } else {
             break;
         }
@@ -1555,6 +1568,7 @@ void InterfazUI::vistaAsignarTurno() {
               << "Defina fecha y horario de la consulta" << RESET << "\n\n";
 
     std::string fecha, hora;
+    bool errFH = false;
     while (true) {
         fecha = leerFecha("  ▸ Fecha del turno", true);
         if (fecha == "0") {
@@ -1571,14 +1585,11 @@ void InterfazUI::vistaAsignarTurno() {
         }
 
         if (!esFechaHoraNoPasada(fecha, hora)) {
-            std::cout << "  " << ROJO << "[✕] FECHA U HORA PASADA: No se pueden asignar turnos en el pasado (hoy es "
-                      << obtenerFechaActualStr() << " " << obtenerHoraActualStr() << " hs). Elija una fecha/hora futura.\n" << RESET;
+            mostrarErrorBucle("[✕] FECHA U HORA PASADA (hoy es " + obtenerFechaActualStr() + " " + obtenerHoraActualStr() + " hs). Elija horario futuro.", errFH, 2);
         } else if (servicio.estaMedicoOcupado(idMed, fecha, hora)) {
-            std::cout << "  " << ROJO << "[✕] HORARIO OCUPADO: Dr/a. " << med->getApellido()
-                      << " ya tiene un turno el " << fecha << " a las " << hora << " hs. Elija otro horario.\n" << RESET;
+            mostrarErrorBucle("[✕] HORARIO OCUPADO: Dr/a. " + med->getApellido() + " ya tiene turno el " + fecha + " a las " + hora + ".", errFH, 2);
         } else if (servicio.estaPacienteOcupado(idPac, fecha, hora)) {
-            std::cout << "  " << ROJO << "[✕] CONFLICTO DE AGENDA: El paciente " << pac->getApellido()
-                      << " ya posee otro turno el " << fecha << " a las " << hora << " hs. Elija otro horario.\n" << RESET;
+            mostrarErrorBucle("[✕] CONFLICTO: " + pac->getApellido() + " ya tiene turno el " + fecha + " a las " + hora + ".", errFH, 2);
         } else {
             std::cout << "  " << VERDE << "[✓] Horario verificado y disponible para profesional y paciente.\n" << RESET;
             break;
@@ -1635,13 +1646,14 @@ void InterfazUI::vistaCancelarTurno() {
 
     int idTurno = 0;
     Turno* t = nullptr;
+    bool errId = false;
     while (true) {
         idTurno = leerEntero("  ▸ ID del turno (o 0/ESC para volver): ", 0, 99999);
         if (idTurno == 0) return;
 
         t = servicio.buscarTurnoPorId(idTurno);
         if (!t) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun turno con el ID " << idTurno << ".\n" << RESET;
+            mostrarErrorBucle("[✕] No existe ningun turno con el ID " + std::to_string(idTurno) + ".", errId);
         } else {
             break;
         }
@@ -1683,13 +1695,14 @@ void InterfazUI::vistaReprogramarTurno() {
 
     int idTurno = 0;
     Turno* t = nullptr;
+    bool errId = false;
     while (true) {
         idTurno = leerEntero("  ▸ ID del turno (o 0/ESC para volver): ", 0, 99999);
         if (idTurno == 0) return;
 
         t = servicio.buscarTurnoPorId(idTurno);
         if (!t) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun turno con el ID " << idTurno << ".\n" << RESET;
+            mostrarErrorBucle("[✕] No existe ningun turno con el ID " + std::to_string(idTurno) + ".", errId);
         } else {
             break;
         }
@@ -1718,6 +1731,7 @@ void InterfazUI::vistaReprogramarTurno() {
     }
 
     std::string nuevaFecha, nuevaHora;
+    bool errFH = false;
     while (true) {
         nuevaFecha = leerFecha("  ▸ Nueva fecha", true);
         if (nuevaFecha == "0") { imprimirMensajeAviso("Reprogramacion cancelada."); pausar(); return; }
@@ -1726,15 +1740,13 @@ void InterfazUI::vistaReprogramarTurno() {
         if (nuevaHora == "0") { imprimirMensajeAviso("Reprogramacion cancelada."); pausar(); return; }
 
         if (!esFechaHoraNoPasada(nuevaFecha, nuevaHora)) {
-            std::cout << "  " << ROJO << "[✕] FECHA U HORA PASADA: No se puede reprogramar al pasado (hoy es "
-                      << obtenerFechaActualStr() << " " << obtenerHoraActualStr() << " hs).\n" << RESET;
+            mostrarErrorBucle("[✕] FECHA U HORA PASADA (hoy es " + obtenerFechaActualStr() + " " + obtenerHoraActualStr() + " hs).", errFH, 2);
         } else if (nuevaFecha == t->getFecha() && nuevaHora == t->getHora()) {
-            std::cout << "  " << ROJO << "[✕] Eligio exactamente la misma fecha y hora que ya tenia el turno. Ingrese otro horario.\n" << RESET;
+            mostrarErrorBucle("[✕] Eligio la misma fecha y hora actual del turno. Ingrese otro horario.", errFH, 2);
         } else if (servicio.estaMedicoOcupado(t->getIdMedico(), nuevaFecha, nuevaHora, idTurno)) {
-            std::cout << "  " << ROJO << "[✕] HORARIO OCUPADO: El medico ya tiene un turno el "
-                      << nuevaFecha << " a las " << nuevaHora << " hs.\n" << RESET;
+            mostrarErrorBucle("[✕] HORARIO OCUPADO: El medico ya tiene turno el " + nuevaFecha + " a las " + nuevaHora + ".", errFH, 2);
         } else if (servicio.estaPacienteOcupado(t->getIdPaciente(), nuevaFecha, nuevaHora, idTurno)) {
-            std::cout << "  " << ROJO << "[✕] CONFLICTO: El paciente ya posee otro turno en ese mismo horario.\n" << RESET;
+            mostrarErrorBucle("[✕] CONFLICTO: El paciente ya posee otro turno en ese horario.", errFH, 2);
         } else {
             std::cout << "  " << VERDE << "[✓] Nuevo horario disponible.\n" << RESET;
             break;
@@ -1759,13 +1771,14 @@ void InterfazUI::vistaCambiarEstadoTurno() {
 
     int idTurno = 0;
     Turno* t = nullptr;
+    bool errId = false;
     while (true) {
         idTurno = leerEntero("  ▸ ID del turno (o 0/ESC para volver): ", 0, 99999);
         if (idTurno == 0) return;
 
         t = servicio.buscarTurnoPorId(idTurno);
         if (!t) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun turno con el ID " << idTurno << ".\n" << RESET;
+            mostrarErrorBucle("[✕] No existe ningun turno con el ID " + std::to_string(idTurno) + ".", errId);
         } else {
             break;
         }
@@ -1824,13 +1837,14 @@ void InterfazUI::vistaBuscarTurno() {
 
     int idTurno = 0;
     Turno* t = nullptr;
+    bool errId = false;
     while (true) {
         idTurno = leerEntero("  ▸ ID de Turno (o 0/ESC para volver): ", 0, 99999);
         if (idTurno == 0) return;
 
         t = servicio.buscarTurnoPorId(idTurno);
         if (!t) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun turno con el ID " << idTurno << ".\n" << RESET;
+            mostrarErrorBucle("[✕] No existe ningun turno con el ID " + std::to_string(idTurno) + ".", errId);
         } else {
             break;
         }
@@ -1853,13 +1867,14 @@ void InterfazUI::vistaImprimirComprobante() {
 
     int idTurno = 0;
     Turno* t = nullptr;
+    bool errId = false;
     while (true) {
         idTurno = leerEntero("  ▸ ID de Turno (o 0/ESC para volver): ", 0, 99999);
         if (idTurno == 0) return;
 
         t = servicio.buscarTurnoPorId(idTurno);
         if (!t) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun turno con el ID " << idTurno << ".\n" << RESET;
+            mostrarErrorBucle("[✕] No existe ningun turno con el ID " + std::to_string(idTurno) + ".", errId);
         } else {
             break;
         }
@@ -1968,13 +1983,14 @@ void InterfazUI::vistaReportePorMedico() {
 
     int idMed = 0;
     Medico* m = nullptr;
+    bool errId = false;
     while (true) {
         idMed = leerEntero("  ▸ ID del Medico (o 0/ESC para volver): ", 0, 99999);
         if (idMed == 0) return;
 
         m = servicio.buscarMedicoPorId(idMed);
         if (!m) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun medico con el ID " << idMed << ".\n" << RESET;
+            mostrarErrorBucle("[✕] No existe ningun medico con el ID " + std::to_string(idMed) + ".", errId);
         } else {
             break;
         }
@@ -2023,13 +2039,14 @@ void InterfazUI::vistaReportePorPaciente() {
 
     int idPac = 0;
     Paciente* p = nullptr;
+    bool errId = false;
     while (true) {
         idPac = leerEntero("  ▸ ID del Paciente (o 0/ESC para volver): ", 0, 99999);
         if (idPac == 0) return;
 
         p = servicio.buscarPacientePorId(idPac);
         if (!p) {
-            std::cout << "  " << ROJO << "[✕] No existe ningun paciente con el ID " << idPac << ".\n" << RESET;
+            mostrarErrorBucle("[✕] No existe ningun paciente con el ID " + std::to_string(idPac) + ".", errId);
         } else {
             break;
         }

@@ -1092,6 +1092,16 @@ bool confirmarAccion(const std::string& mensaje) {
     }
 }
 
+// Muestra un error de negocio en el mismo lugar dentro de un bucle de UI para que no se acumulen lineas
+void mostrarErrorBucle(const std::string& mensajeError, bool& huboError, int lineasPrompt) {
+    if (esConsolaInteractiva()) {
+        int subir = lineasPrompt + (huboError ? 1 : 0);
+        std::cout << "\033[" << subir << "A\r\033[J";
+    }
+    std::cout << "  " << Colores::ROJO << mensajeError << Colores::RESET << "\n" << std::flush;
+    huboError = true;
+}
+
 void pausar() {
     std::cout << "\n  " << Colores::GRIS << "Presione [Enter] para continuar..." << Colores::RESET << std::flush;
 #if defined(_WIN32) || defined(_WIN64)
