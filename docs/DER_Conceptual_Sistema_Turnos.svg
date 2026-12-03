@@ -5,77 +5,66 @@
     </marker>
   </defs>
 
-  <!-- Encabezado estilo bloque conceptual limpio -->
-  <text x="32" y="42" font-size="19" font-weight="800" fill="#111111" letter-spacing="0.2">DIAGRAMA CONCEPTUAL / DER BORRADOR - SISTEMA DE TURNOS MEDICOS</text>
-  <text x="32" y="64" font-size="12.5" font-weight="400" fill="#6b7280">Esquema de bloques funcionales y entidades del sistema segun las pautas del proyecto (Clinica Central)</text>
-  <line x1="32" y1="80" x2="1128" y2="80" stroke="#d1d5db" stroke-width="1.2"/>
+  <text x="32" y="42" font-size="18.5" font-weight="800" fill="#111111" letter-spacing="0.2">DIAGRAMA CONCEPTUAL / DER BORRADOR - SISTEMA DE TURNOS MÉDICOS</text>
+  <text x="32" y="64" font-size="12" font-weight="400" fill="#555555">Esquema de bloques funcionales y entidades del sistema según las pautas del proyecto (Clínica Central)</text>
+  <line x1="32" y1="80" x2="1128" y2="80" stroke="#cccccc" stroke-width="1.2"/>
 
-  <!-- BLOQUES PRINCIPALES -->
-  <!-- USUARIOS (arriba izquierda) -->
-  <rect x="32" y="114" width="188" height="80" fill="#ffffff" stroke="#111111" stroke-width="2.2"/>
-  <text x="126" y="150" text-anchor="middle" font-size="15" font-weight="800" fill="#111111">USUARIOS</text>
-  <text x="126" y="170" text-anchor="middle" font-size="11" fill="#4b5563">(Admin / Recepcion)</text>
+  <!-- USUARIOS -->
+  <rect x="32" y="114" width="188" height="80" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+  <text x="126" y="150" text-anchor="middle" font-size="14.5" font-weight="800" fill="#111111">USUARIOS</text>
+  <text x="126" y="170" text-anchor="middle" font-size="11" fill="#555555">(Admin / Recepción)</text>
 
-  <!-- PACIENTES (abajo izquierda) -->
-  <rect x="32" y="302" width="188" height="82" fill="#ffffff" stroke="#111111" stroke-width="2.2"/>
-  <text x="126" y="348" text-anchor="middle" font-size="15" font-weight="800" fill="#111111">PACIENTES</text>
+  <!-- PACIENTES -->
+  <rect x="32" y="302" width="188" height="82" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+  <text x="126" y="348" text-anchor="middle" font-size="14.5" font-weight="800" fill="#111111">PACIENTES</text>
 
-  <!-- SISTEMA DE TURNOS (centro izquierda) -->
-  <rect x="366" y="198" width="218" height="106" fill="#ffffff" stroke="#111111" stroke-width="2.4"/>
-  <text x="475" y="246" text-anchor="middle" font-size="15.5" font-weight="800" fill="#111111">SISTEMA DE TURNOS</text>
-  <text x="475" y="268" text-anchor="middle" font-size="11" fill="#4b5563">(ClinicaServicio + Validaciones)</text>
+  <!-- SISTEMA DE TURNOS -->
+  <rect x="366" y="198" width="218" height="106" fill="#ffffff" stroke="#111111" stroke-width="2.2"/>
+  <text x="475" y="246" text-anchor="middle" font-size="15" font-weight="800" fill="#111111">SISTEMA DE TURNOS</text>
+  <text x="475" y="268" text-anchor="middle" font-size="11" fill="#555555">(ClinicaServicio + Validaciones)</text>
 
-  <!-- TURNOS (arriba centro-derecha) -->
-  <rect x="716" y="110" width="194" height="84" fill="#ffffff" stroke="#111111" stroke-width="2.2"/>
-  <text x="813" y="158" text-anchor="middle" font-size="15.5" font-weight="800" fill="#111111">TURNOS</text>
+  <!-- TURNOS -->
+  <rect x="716" y="110" width="194" height="84" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+  <text x="813" y="158" text-anchor="middle" font-size="15" font-weight="800" fill="#111111">TURNOS</text>
 
-  <!-- ARBOL ABB (arriba derecha) -->
-  <rect x="974" y="110" width="154" height="84" fill="#ffffff" stroke="#111111" stroke-width="2.2"/>
-  <text x="1051" y="147" text-anchor="middle" font-size="14" font-weight="800" fill="#111111">ARBOL ABB</text>
-  <text x="1051" y="167" text-anchor="middle" font-size="11" fill="#4b5563">Orden y Tickets</text>
+  <!-- ÁRBOL ABB -->
+  <rect x="974" y="110" width="154" height="84" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+  <text x="1051" y="147" text-anchor="middle" font-size="14" font-weight="800" fill="#111111">ÁRBOL ABB</text>
+  <text x="1051" y="167" text-anchor="middle" font-size="11" fill="#555555">Orden y Tickets</text>
 
-  <!-- MEDICOS (abajo centro-derecha) -->
-  <rect x="716" y="328" width="194" height="84" fill="#ffffff" stroke="#111111" stroke-width="2.2"/>
-  <text x="813" y="376" text-anchor="middle" font-size="15.5" font-weight="800" fill="#111111">MEDICOS</text>
+  <!-- MÉDICOS -->
+  <rect x="716" y="328" width="194" height="84" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+  <text x="813" y="376" text-anchor="middle" font-size="15" font-weight="800" fill="#111111">MÉDICOS</text>
 
-  <!-- ESPECIALIDADES (abajo derecha) -->
-  <rect x="974" y="328" width="154" height="84" fill="#ffffff" stroke="#111111" stroke-width="2.2"/>
+  <!-- ESPECIALIDADES -->
+  <rect x="974" y="328" width="154" height="84" fill="#ffffff" stroke="#111111" stroke-width="2"/>
   <text x="1051" y="375" text-anchor="middle" font-size="13.5" font-weight="800" fill="#111111">ESPECIALIDADES</text>
 
-  <!-- FLECHAS Y ETIQUETAS SIN SOLAPAMIENTO -->
-  <!-- USUARIOS -> SISTEMA -->
-  <line x1="220" y1="164" x2="362" y2="228" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="314" y="175" text-anchor="middle" font-size="11" fill="#111111">Inicia sesion / Opera</text>
+  <!-- FLECHAS -->
+  <line x1="220" y1="164" x2="362" y2="228" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="314" y="175" text-anchor="middle" font-size="11" fill="#111111">Inicia sesión / Opera</text>
 
-  <!-- PACIENTES -> SISTEMA -->
-  <line x1="220" y1="334" x2="362" y2="274" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="220" y1="334" x2="362" y2="274" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
   <text x="312" y="330" text-anchor="middle" font-size="11" fill="#111111">Solicita / Registra</text>
 
-  <!-- SISTEMA -> TURNOS (Genera / Consulta) -->
-  <line x1="566" y1="198" x2="712" y2="140" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="566" y1="198" x2="712" y2="140" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
   <text x="626" y="156" text-anchor="middle" font-size="11" fill="#111111">Genera / Consulta</text>
 
-  <!-- TURNOS -> SISTEMA (Retorna estado) -->
-  <line x1="716" y1="170" x2="588" y2="226" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="716" y1="170" x2="588" y2="226" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
   <text x="668" y="218" text-anchor="middle" font-size="11" fill="#111111">Retorna estado</text>
 
-  <!-- TURNOS -> ARBOL ABB -->
-  <line x1="910" y1="152" x2="970" y2="152" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="910" y1="152" x2="970" y2="152" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
   <text x="940" y="140" text-anchor="middle" font-size="11" fill="#111111">Indexa</text>
 
-  <!-- TURNOS -> MEDICOS (Asigna profesional) -->
-  <line x1="813" y1="194" x2="813" y2="324" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="813" y1="194" x2="813" y2="324" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
   <text x="875" y="264" text-anchor="middle" font-size="11" fill="#111111">Asigna profesional</text>
 
-  <!-- SISTEMA -> MEDICOS (Valida disponibilidad) -->
-  <line x1="566" y1="304" x2="712" y2="364" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="566" y1="304" x2="712" y2="364" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
   <text x="618" y="358" text-anchor="middle" font-size="11" fill="#111111">Valida disponibilidad</text>
 
-  <!-- MEDICOS -> ESPECIALIDADES -->
-  <line x1="910" y1="370" x2="970" y2="370" stroke="#111111" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="910" y1="370" x2="970" y2="370" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
   <text x="940" y="358" text-anchor="middle" font-size="11" fill="#111111">Atiende</text>
 
-  <!-- Nota inferior -->
-  <line x1="32" y1="454" x2="1128" y2="454" stroke="#e5e7eb" stroke-width="1"/>
-  <text x="32" y="476" font-size="10.5" fill="#6b7280">Persistencia automatica en archivos: data/medicos.txt  |  data/pacientes.txt  |  data/turnos.txt  |  data/usuarios.txt  |  data/arbol_turnos.dat</text>
+  <line x1="32" y1="454" x2="1128" y2="454" stroke="#dcdcdc" stroke-width="1"/>
+  <text x="32" y="476" font-size="10.5" fill="#555555">Persistencia automática en archivos: data/medicos.txt  |  data/pacientes.txt  |  data/turnos.txt  |  data/usuarios.txt  |  data/arbol_turnos.dat</text>
 </svg>
