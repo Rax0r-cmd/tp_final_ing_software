@@ -42,41 +42,54 @@ static int contarSaltosLinea(const std::string& texto) {
     return n;
 }
 
-// Reemplaza el aviso de pegado en el mismo lugar para que no llene la pantalla de mensajes
+// Muestra el aviso de pegado un momento en el mismo lugar y luego lo borra para seguir escribiendo limpio
 static void mostrarAvisoPegadoEnSitio(const std::string& mensaje, const std::string& textoVisible,
                                       const std::string& aviso, bool& avisoMostrado) {
+    avisoMostrado = false;
     if (esConsolaInteractiva()) {
-        int subir = contarSaltosLinea(mensaje) + (avisoMostrado ? 1 : 0);
+        int subir = contarSaltosLinea(mensaje);
         if (subir > 0) {
             std::cout << "\033[" << subir << "A";
         }
         std::cout << "\r\033[J";
+        std::cout << "  " << Colores::AMARILLO << aviso << Colores::RESET << "\n" << std::flush;
+#if defined(_WIN32) || defined(_WIN64)
+        Sleep(1500);
+        while (_kbhit()) _getch();
+#endif
+        std::cout << "\033[1A\r\033[J" << mensaje << textoVisible << std::flush;
     } else {
-        std::cout << "\n";
+        std::cout << "\n  " << Colores::AMARILLO << aviso << Colores::RESET << "\n"
+                  << mensaje << textoVisible << std::flush;
     }
-    std::cout << "  " << Colores::AMARILLO << aviso << Colores::RESET << "\n"
-              << mensaje << textoVisible << std::flush;
-    avisoMostrado = true;
 }
 
-// Reemplaza el mensaje de error en el mismo lugar para no tapar ni desplazar las tablas de arriba
+// Muestra el error en rojo un momento y despues lo borra solo para volver a pedir el dato en limpio
 static void mostrarErrorEnSitio(const std::string& prompt, const std::string& mensajeError,
                                 bool& huboError, int lineasExtra) {
+    (void)lineasExtra;
+    huboError = false;
     if (esConsolaInteractiva()) {
-        int subir = contarSaltosLinea(prompt) + 1 + lineasExtra + (huboError ? 1 : 0);
+        int subir = contarSaltosLinea(prompt) + 1;
         std::cout << "\033[" << subir << "A\r\033[J";
+        std::cout << "  " << Colores::ROJO << mensajeError << Colores::RESET << "\n" << std::flush;
+#if defined(_WIN32) || defined(_WIN64)
+        Sleep(1500);
+        while (_kbhit()) _getch();
+#endif
+        std::cout << "\033[1A\r\033[J" << std::flush;
+    } else {
+        std::cout << "  " << Colores::ROJO << mensajeError << Colores::RESET << "\n" << std::flush;
     }
-    std::cout << "  " << Colores::ROJO << mensajeError << Colores::RESET << "\n" << std::flush;
-    huboError = true;
 }
 
-// Borra el cartel de error anterior apenas el usuario ingresa un dato valido
+// No queda nada pendiente por borrar porque el error ya desaparecio solo
 static void limpiarAvisoAlAceptar(const std::string& prompt, const std::string& valorMostrado,
                                   bool huboError, int lineasExtra) {
-    if ((huboError || lineasExtra > 0) && esConsolaInteractiva()) {
-        int subir = contarSaltosLinea(prompt) + 1 + lineasExtra + (huboError ? 1 : 0);
-        std::cout << "\033[" << subir << "A\r\033[J" << prompt << valorMostrado << "\n" << std::flush;
-    }
+    (void)prompt;
+    (void)valorMostrado;
+    (void)huboError;
+    (void)lineasExtra;
 }
 
 // Se fija si el caracter es una letra comun (A-Z o a-z)
@@ -1092,14 +1105,20 @@ bool confirmarAccion(const std::string& mensaje) {
     }
 }
 
-// Muestra un error de negocio en el mismo lugar dentro de un bucle de UI para que no se acumulen lineas
+// Muestra el error de negocio un momento (2 segundos) y lo borra solo para volver a pedir el dato limpio
 void mostrarErrorBucle(const std::string& mensajeError, bool& huboError, int lineasPrompt) {
+    huboError = false;
     if (esConsolaInteractiva()) {
-        int subir = lineasPrompt + (huboError ? 1 : 0);
-        std::cout << "\033[" << subir << "A\r\033[J";
+        std::cout << "\033[" << lineasPrompt << "A\r\033[J";
+        std::cout << "  " << Colores::ROJO << mensajeError << Colores::RESET << "\n" << std::flush;
+#if defined(_WIN32) || defined(_WIN64)
+        Sleep(2000);
+        while (_kbhit()) _getch();
+#endif
+        std::cout << "\033[1A\r\033[J" << std::flush;
+    } else {
+        std::cout << "  " << Colores::ROJO << mensajeError << Colores::RESET << "\n" << std::flush;
     }
-    std::cout << "  " << Colores::ROJO << mensajeError << Colores::RESET << "\n" << std::flush;
-    huboError = true;
 }
 
 void pausar() {
