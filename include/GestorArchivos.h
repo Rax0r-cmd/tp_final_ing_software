@@ -6,6 +6,9 @@
 #include <fstream>
 #include "Excepciones.h"
 
+// =========================================================================
+// PUNTO 5 - TEMPLATES: Funcion template reutilizable (buscar por ID)
+// =========================================================================
 // Funcion template para buscar por ID en cualquier vector (medicos, pacientes o usuarios)
 template <typename T>
 T* buscarElementoPorId(std::vector<T>& lista, int idBuscado) {
@@ -17,6 +20,9 @@ T* buscarElementoPorId(std::vector<T>& lista, int idBuscado) {
     return nullptr;
 }
 
+// =========================================================================
+// PUNTO 2 - PERSISTENCIA EN ARCHIVOS + PUNTO 5 - TEMPLATES (Clase template)
+// =========================================================================
 // Clase template para guardar y leer cualquier lista en un archivo de texto sin repetir codigo
 template <typename T>
 class GestorArchivos {

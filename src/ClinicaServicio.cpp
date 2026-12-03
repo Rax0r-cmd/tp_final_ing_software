@@ -50,6 +50,9 @@ void ClinicaServicio::inicializarUsuariosPorDefecto() {
     GestorArchivos<Usuario>::guardar(rutaUsuarios, usuarios);
 }
 
+// =========================================================================
+// PUNTO 2 - PERSISTENCIA EN ARCHIVOS (Carga al iniciar y guardado en disco)
+// =========================================================================
 void ClinicaServicio::cargarDatos() {
     try {
         GestorArchivos<Medico>::cargar(rutaMedicos, medicos);
@@ -220,6 +223,9 @@ const std::vector<Usuario>& ClinicaServicio::getUsuarios() const {
     return usuarios;
 }
 
+// =========================================================================
+// PUNTO 3 - ABML / CRUD DE MEDICOS (Alta, modificacion, baja logica, busqueda)
+// =========================================================================
 // Parte de medicos
 
 void ClinicaServicio::agregarMedico(const std::string& dni, const std::string& nombre,
@@ -314,6 +320,9 @@ void ClinicaServicio::modificarMedico(int id, int edad, const std::string& telef
     guardarDatos();
 }
 
+// =========================================================================
+// PUNTO 3 - BAJA LOGICA DE MEDICO (activo = false, no borra el historial)
+// =========================================================================
 void ClinicaServicio::bajaLogicaMedico(int id) {
     Medico* m = buscarMedicoPorId(id);
     if (!m) {
@@ -366,6 +375,9 @@ const std::vector<Medico>& ClinicaServicio::getMedicos() const {
     return medicos;
 }
 
+// =========================================================================
+// PUNTO 3 - ABML / CRUD DE PACIENTES (Alta, modificacion, baja logica, busqueda)
+// =========================================================================
 // Parte de pacientes
 
 void ClinicaServicio::agregarPaciente(const std::string& dni, const std::string& nombre,
@@ -469,6 +481,9 @@ void ClinicaServicio::modificarPaciente(int id, int edad, const std::string& tel
     guardarDatos();
 }
 
+// =========================================================================
+// PUNTO 3 - BAJA LOGICA DE PACIENTE (activo = false, no borra el historial)
+// =========================================================================
 void ClinicaServicio::bajaLogicaPaciente(int id) {
     Paciente* p = buscarPacientePorId(id);
     if (!p) {
@@ -514,6 +529,10 @@ const std::vector<Paciente>& ClinicaServicio::getPacientes() const {
     return pacientes;
 }
 
+// =========================================================================
+// PUNTO 4 - ASIGNACION DE TURNOS CON REGLAS DE NEGOCIO (+ PUNTO 6 EXCEPCIONES)
+// (Sin solapamientos, sin fechas pasadas, validar entidades, cancelar, reprogramar)
+// =========================================================================
 // Parte de turnos
 
 int ClinicaServicio::asignarTurno(int idMedico, int idPaciente, const std::string& fecha,
@@ -794,6 +813,9 @@ void ClinicaServicio::imprimirTicket(int idTurno) {
     generarComprobanteTurno(*t, *m, *p);
 }
 
+// =========================================================================
+// OPCIONAL 4 - REPORTES Y ESTADISTICAS (Por fecha, medico, paciente y txt)
+// =========================================================================
 // Parte de reportes y estadisticas
 
 std::vector<Turno> ClinicaServicio::filtrarTurnosPorFecha(const std::string& fecha) const {

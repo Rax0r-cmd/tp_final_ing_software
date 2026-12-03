@@ -1,6 +1,9 @@
 #include "../include/InterfazUI.h"
 #include <iostream>
 
+// =========================================================================
+// PUNTO 9 - ORGANIZACION EN .h / .cpp  +  PUNTO 6 - TRY / CATCH GLOBAL
+// =========================================================================
 int main() {
     try {
         // Arranca el programa creando la pantalla principal

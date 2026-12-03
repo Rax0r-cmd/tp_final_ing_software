@@ -221,6 +221,9 @@ static bool esCaracterAutorizado(char c, TipoEntrada tipo, const std::string& ac
     return false;
 }
 
+// =========================================================================
+// PUNTO 8 - VALIDACION DE ENTRADAS (Capa 1: tecla a tecla, anti-pegado, auto / y :)
+// =========================================================================
 // Lee lo que escribe el usuario tecla por tecla con _getch() para:
 // - frenar letras o simbolos que no van en ese campo
 // - bloquear Ctrl+V y que no peguen archivos o imagenes
@@ -443,6 +446,9 @@ std::string obtenerHoraActualStr() {
     return oss.str();
 }
 
+// =========================================================================
+// PUNTO 8 - VALIDACION DE ENTRADAS (Capa 2: fechas reales, edades, DNI, horarios)
+// =========================================================================
 // Funciones que chequean si cada dato es valido antes de guardarlo
 
 bool esBisiesto(int anio) {

@@ -11,6 +11,9 @@ endif()
 
 include_directories(include)
 
+# =========================================================================
+# OPCIONAL 1 - CADA ENTIDAD COMPILADA COMO LIBRERIA ESTATICA IMPORTADA
+# =========================================================================
 # Libreria con todas las clases de entidades juntas
 add_library(entidades STATIC
     src/Persona.cpp

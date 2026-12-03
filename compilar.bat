@@ -6,6 +6,9 @@ echo =======================================================================
 
 if not exist lib mkdir lib
 
+REM =========================================================================
+REM OPCIONAL 1 - ENTIDADES COMPILADAS EN LIBRERIA ESTATICA (lib/libentidades.a)
+REM =========================================================================
 echo [1/3] Compilando entidades (Persona, Medico, Paciente, Turno, Usuario)...
 g++ -std=c++17 -Wall -Wextra -Iinclude -c src/Persona.cpp -o lib/Persona.o
 g++ -std=c++17 -Wall -Wextra -Iinclude -c src/Medico.cpp -o lib/Medico.o

@@ -3,6 +3,9 @@
 
 #include <string>
 
+// =========================================================================
+// PUNTO 8 - VALIDACION DE ENTRADAS (Doble capa: tecla a tecla + reglas)
+// =========================================================================
 // Funciones para pedir datos por teclado y revisar que esten bien escritos
 // Asi evitamos que el programa se rompa si ponen letras en vez de numeros, simbolos raros o pegan cosas
 namespace Validaciones {

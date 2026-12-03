@@ -51,6 +51,9 @@ std::string Turno::getClaveCronologica() const {
     return fecha + "_" + hora + "_" + std::to_string(idTurno);
 }
 
+// =========================================================================
+// PUNTO 1 - POO: Sobrecarga de operadores (==, < y <<)
+// =========================================================================
 // Operador == para ver si dos turnos son el mismo o se pisan con el mismo medico y horario
 bool Turno::operator==(const Turno& otro) const {
     if (this->idTurno != 0 && otro.idTurno != 0 && this->idTurno == otro.idTurno) {
@@ -81,6 +84,9 @@ std::ostream& operator<<(std::ostream& os, const Turno& t) {
     return os;
 }
 
+// =========================================================================
+// PUNTO 1 - POO: Funcion friend justificada (lee datos privados de 3 clases)
+// =========================================================================
 // Funcion amiga: arma el comprobante leyendo directo los datos privados del turno, medico y paciente
 void generarComprobanteTurno(const Turno& t, const Medico& m, const Paciente& p) {
     using namespace Colores;
@@ -134,6 +140,9 @@ void generarComprobanteTurno(const Turno& t, const Medico& m, const Paciente& p)
     std::cout << "  " << CIAN << "╚" << repetir("═", W) << "╝" << RESET << "\n\n";
 }
 
+// =========================================================================
+// PUNTO 2 - PERSISTENCIA EN ARCHIVOS (Guardar y leer Turno en turnos.txt)
+// =========================================================================
 std::string Turno::toLineaArchivo() const {
     // Separa los campos del turno con '|' para escribirlo en turnos.txt
     std::stringstream ss;

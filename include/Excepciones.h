@@ -4,6 +4,9 @@
 #include <exception>
 #include <string>
 
+// =========================================================================
+// PUNTO 6 - EXCEPCIONES PROPIAS (Heredan de std::exception para try/catch)
+// =========================================================================
 // Clase base para los errores propios del programa
 // Hereda de std::exception para poder atraparlos con try y catch
 class ClinicaException : public std::exception {

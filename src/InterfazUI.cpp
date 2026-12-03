@@ -545,6 +545,9 @@ void InterfazUI::mostrarTablaUsuarios() {
     std::cout << "  " << TURQUESA << bordeInf << RESET << "\n";
 }
 
+// =========================================================================
+// PUNTO 3 - MENU PRINCIPAL CON ABML / CRUD COMPLETO (+ OPCIONAL 2 INTERFAZ)
+// =========================================================================
 // Menu principal del programa
 
 void InterfazUI::ejecutar() {
@@ -763,6 +766,9 @@ void InterfazUI::vistaCambiarEstadoUsuario() {
     pausar();
 }
 
+// =========================================================================
+// PUNTO 3 - MENU ABML / CRUD DE MEDICOS (Incluye baja logica y reactivacion)
+// =========================================================================
 // Seccion de medicos
 
 void InterfazUI::menuMedicos() {
@@ -1101,6 +1107,9 @@ void InterfazUI::vistaBuscarMedico() {
     pausar();
 }
 
+// =========================================================================
+// PUNTO 3 - MENU ABML / CRUD DE PACIENTES (Incluye baja logica y reactivacion)
+// =========================================================================
 // Seccion de pacientes
 
 void InterfazUI::menuPacientes() {
@@ -1422,6 +1431,9 @@ void InterfazUI::vistaBuscarPaciente() {
     pausar();
 }
 
+// =========================================================================
+// PUNTO 3 y PUNTO 4 - MENU DE TURNOS (Asignar, cancelar, reprogramar, ABB)
+// =========================================================================
 // Seccion de turnos
 
 void InterfazUI::menuTurnos() {
@@ -1939,6 +1951,9 @@ void InterfazUI::vistaVisualizarArbol() {
     pausar();
 }
 
+// =========================================================================
+// OPCIONAL 4 - REPORTES Y ESTADISTICAS (Agenda por fecha, medico, paciente)
+// =========================================================================
 // Seccion de reportes y estadisticas
 
 void InterfazUI::menuReportes() {

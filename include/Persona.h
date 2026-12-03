@@ -4,6 +4,9 @@
 #include <string>
 #include <iostream>
 
+// =========================================================================
+// PUNTO 1 - POO: Clase base abstracta, encapsulamiento, static y polimorfismo
+// =========================================================================
 // Clase base abstracta para no repetir los datos que comparten medicos y pacientes
 class Persona {
 protected:

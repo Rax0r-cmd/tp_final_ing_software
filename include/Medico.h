@@ -8,6 +8,9 @@
 class Turno;
 class Paciente;
 
+// =========================================================================
+// PUNTO 1 - POO: Entidad principal Medico (hereda de Persona + funcion friend)
+// =========================================================================
 // Clase Medico: hereda de Persona y agrega matricula y especialidad
 class Medico : public Persona {
 private:

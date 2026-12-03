@@ -11,6 +11,9 @@
 #include <windows.h>
 #endif
 
+// =========================================================================
+// OPCIONAL 2 - INTERFAZ DE CONSOLA CUIDADA (Colores ANSI y tablas alineadas)
+// =========================================================================
 // Colores para la consola y funciones simples para que las tablas queden bien derechas
 namespace Colores {
     const std::string RESET       = "\033[0m";

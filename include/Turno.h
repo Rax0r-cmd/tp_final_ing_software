@@ -8,6 +8,9 @@
 class Medico;
 class Paciente;
 
+// =========================================================================
+// PUNTO 1 - POO: Clase relacion Turno (sobrecarga de ==, <, << y funcion friend)
+// =========================================================================
 // Clase Turno: une a un medico con un paciente en una fecha y hora
 class Turno {
 private:

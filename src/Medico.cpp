@@ -57,6 +57,9 @@ void Medico::setEspecialidad(const std::string& nuevaEsp) {
     especialidad = nuevaEsp;
 }
 
+// =========================================================================
+// PUNTO 2 - PERSISTENCIA EN ARCHIVOS (Guardar y leer Medico en medicos.txt)
+// =========================================================================
 std::string Medico::toLineaArchivo() const {
     // Junta todos los datos del medico separados por '|' para guardarlo en una linea del txt
     std::stringstream ss;

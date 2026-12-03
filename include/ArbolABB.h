@@ -7,6 +7,9 @@
 #include <string>
 #include "Colores.h"
 
+// =========================================================================
+// PUNTO 7 - ESTRUCTURA DE DATOS PROPIA (Arbol ABB) + PUNTO 5 - TEMPLATES
+// =========================================================================
 // Nodo del arbol binario de busqueda
 // Usamos template para poder guardar cualquier tipo de objeto adentro
 template <typename T>
@@ -25,6 +28,9 @@ private:
     NodoABB<T>* raiz;
     int cantidadElementos;
 
+    // =====================================================================
+    // OPCIONAL 3 - RECURSION APLICADA (Insertar, inorden, buscar, destruir)
+    // =====================================================================
     // Mete un elemento nuevo: si es menor va a la izquierda, si no a la derecha
     void insertarRec(NodoABB<T>*& nodo, const T& valor) {
         if (nodo == nullptr) {
@@ -73,6 +79,9 @@ private:
         }
     }
 
+    // =====================================================================
+    // OPCIONAL 5 - PERSISTENCIA DE LA ESTRUCTURA DE DATOS (arbol_turnos.dat)
+    // =====================================================================
     // Guarda el arbol en un archivo anotando "#" donde no hay hijo
     void preordenGuardarRec(NodoABB<T>* nodo, std::ofstream& arch) const {
         if (nodo == nullptr) {
