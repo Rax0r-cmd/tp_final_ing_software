@@ -124,14 +124,12 @@ static bool esCaracterAutorizado(char c, TipoEntrada tipo, const std::string& ac
             return false;
 
         case TipoEntrada::FECHA:
-            if (std::isdigit(uc)) return true;
-            if (c == '/' && (actual.length() == 2 || actual.length() == 5)) return true;
-            return false;
+            // Solo deja escribir digitos porque las '/' se ponen solas
+            return std::isdigit(uc) != 0;
 
         case TipoEntrada::HORA:
-            if (std::isdigit(uc)) return true;
-            if (c == ':' && actual.length() == 2) return true;
-            return false;
+            // Solo deja escribir digitos porque el ':' se pone solo
+            return std::isdigit(uc) != 0;
 
         case TipoEntrada::MOTIVO:
             if (esLetraAscii(c) || std::isdigit(uc)) return true;
@@ -209,11 +207,22 @@ static CapturaConsola leerEntradaControlada(const std::string& mensaje, TipoEntr
                 return { buffer, false };
             }
 
-            // Backspace (codigo 8) borra la ultima letra
+            // Backspace (codigo 8) borra el ultimo caracter; si justo esta sobre '/' o ':' automatico borra tambien el numero anterior
             if (tecla == 8) {
                 if (!buffer.empty()) {
-                    buffer.pop_back();
-                    std::cout << "\b \b" << std::flush;
+                    if ((tipo == TipoEntrada::FECHA && buffer.back() == '/') ||
+                        (tipo == TipoEntrada::HORA && buffer.back() == ':')) {
+                        buffer.pop_back();
+                        std::cout << "\b \b";
+                        if (!buffer.empty()) {
+                            buffer.pop_back();
+                            std::cout << "\b \b";
+                        }
+                        std::cout << std::flush;
+                    } else {
+                        buffer.pop_back();
+                        std::cout << "\b \b" << std::flush;
+                    }
                 }
                 continue;
             }
@@ -253,6 +262,17 @@ static CapturaConsola leerEntradaControlada(const std::string& mensaje, TipoEntr
 
             buffer += ch;
             std::cout << (ocultar ? '*' : ch) << std::flush;
+
+            // En fecha agrega '/' sola despues del dia (2 digitos) y del mes (4 digitos)
+            if (tipo == TipoEntrada::FECHA && (buffer.length() == 2 || buffer.length() == 5)) {
+                buffer += '/';
+                std::cout << '/' << std::flush;
+            }
+            // En hora agrega ':' solo despues de las horas (2 digitos)
+            if (tipo == TipoEntrada::HORA && buffer.length() == 2) {
+                buffer += ':';
+                std::cout << ':' << std::flush;
+            }
         }
     }
 #endif
@@ -356,6 +376,30 @@ bool esFechaValida(int dia, int mes, int anio) {
         diasPorMes[2] = 29;
     }
     return (dia >= 1 && dia <= diasPorMes[mes]);
+}
+
+// Arma AAAAMMDD para poder comparar dos fechas facil
+static std::string fechaAOrdenable(const std::string& fecha) {
+    if (fecha.length() != 10) return "";
+    return fecha.substr(6, 4) + fecha.substr(3, 2) + fecha.substr(0, 2);
+}
+
+// Chequea que la fecha no sea anterior al dia de hoy
+bool esFechaNoPasada(const std::string& fecha) {
+    if (!esFechaCadenaValida(fecha)) return false;
+    return fechaAOrdenable(fecha) >= fechaAOrdenable(obtenerFechaActualStr());
+}
+
+// Chequea que la fecha y hora elegidas no hayan pasado ya respecto al reloj actual
+bool esFechaHoraNoPasada(const std::string& fecha, const std::string& hora) {
+    if (!esFechaCadenaValida(fecha) || !esHoraCadenaValida(hora)) return false;
+    std::string fIng = fechaAOrdenable(fecha);
+    std::string fHoy = fechaAOrdenable(obtenerFechaActualStr());
+    if (fIng < fHoy) return false;
+    if (fIng == fHoy) {
+        return hora >= obtenerHoraActualStr();
+    }
+    return true;
 }
 
 bool contienePatronImagenORuta(const std::string& texto) {
@@ -811,10 +855,22 @@ std::string leerMatricula(const std::string& mensaje, bool permitirCancelar) {
 
 std::string leerFecha(const std::string& mensaje, bool permitirCancelar) {
     while (true) {
-        std::string prompt = mensaje + " (DD/MM/AAAA" + (permitirCancelar ? " | 0/ESC cancela" : "") + "): ";
+        std::string prompt = mensaje + " (DD/MM/AAAA - las '/' se ponen solas" + (permitirCancelar ? " | 0/ESC cancela" : "") + "): ";
         CapturaConsola cap = leerEntradaControlada(prompt, TipoEntrada::FECHA, 10, permitirCancelar, false);
         std::string limpio = normalizarEspacios(cap.texto);
         if (permitirCancelar && (cap.canceladoEsc || limpio == "0")) return "0";
+
+        // Si entro sin barras (por ejemplo 04122026 desde pruebas) le agregamos las '/'
+        if (limpio.length() == 8) {
+            bool todosDig = true;
+            for (size_t i = 0; i < 8; ++i) {
+                if (!std::isdigit(static_cast<unsigned char>(limpio[i]))) { todosDig = false; break; }
+            }
+            if (todosDig) {
+                limpio = limpio.substr(0, 2) + "/" + limpio.substr(2, 2) + "/" + limpio.substr(4, 4);
+            }
+        }
+
         if (esFechaCadenaValida(limpio)) return limpio;
 
         std::cout << "  " << Colores::ROJO << "[✕] Fecha invalida o imposible. Use DD/MM/AAAA entre 2024 y 2035 (ej: 15/12/2026)"
@@ -824,10 +880,22 @@ std::string leerFecha(const std::string& mensaje, bool permitirCancelar) {
 
 std::string leerHora(const std::string& mensaje, bool permitirCancelar) {
     while (true) {
-        std::string prompt = mensaje + " (HH:MM entre 08:00 y 20:00" + (permitirCancelar ? " | 0/ESC cancela" : "") + "): ";
+        std::string prompt = mensaje + " (HH:MM entre 08:00 y 20:00 - ':' se pone solo" + (permitirCancelar ? " | 0/ESC cancela" : "") + "): ";
         CapturaConsola cap = leerEntradaControlada(prompt, TipoEntrada::HORA, 5, permitirCancelar, false);
         std::string limpio = normalizarEspacios(cap.texto);
         if (permitirCancelar && (cap.canceladoEsc || limpio == "0")) return "0";
+
+        // Si entro sin ':' (por ejemplo 0930 desde pruebas) le agregamos el ':'
+        if (limpio.length() == 4) {
+            bool todosDig = true;
+            for (size_t i = 0; i < 4; ++i) {
+                if (!std::isdigit(static_cast<unsigned char>(limpio[i]))) { todosDig = false; break; }
+            }
+            if (todosDig) {
+                limpio = limpio.substr(0, 2) + ":" + limpio.substr(2, 2);
+            }
+        }
+
         if (esHoraCadenaValida(limpio)) return limpio;
 
         std::cout << "  " << Colores::ROJO << "[✕] Horario invalido. Atencion clinica de 08:00 a 20:00 hs (ej: 09:30)." << Colores::RESET << "\n";

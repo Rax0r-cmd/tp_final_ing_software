@@ -95,6 +95,11 @@ public:
     bool estaMedicoOcupado(int idMedico, const std::string& fecha, const std::string& hora, int excluirIdTurno = 0) const;
     bool estaPacienteOcupado(int idPaciente, const std::string& fecha, const std::string& hora, int excluirIdTurno = 0) const;
 
+    // Chequean coherencia de edad segun especialidad y si tienen turnos pendientes antes de dar de baja
+    bool esEdadCompatibleConEspecialidad(int edad, const std::string& especialidad, std::string& mensajeError) const;
+    int contarTurnosPendientesMedico(int idMedico) const;
+    int contarTurnosPendientesPaciente(int idPaciente) const;
+
     // Devuelven las especialidades activas y los medicos de cada una
     std::vector<std::string> obtenerEspecialidadesDisponibles() const;
     std::vector<Medico> obtenerMedicosPorEspecialidad(const std::string& especialidad) const;

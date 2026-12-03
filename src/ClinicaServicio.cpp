@@ -187,6 +187,15 @@ void ClinicaServicio::cambiarEstadoUsuario(int idUsuario, bool nuevoEstado, cons
     if (!nuevoEstado && u->getUsername() == usernameActual) {
         throw ReglaNegocioException("No puede deshabilitar su propia cuenta mientras la sesion esta activa.");
     }
+    if (!nuevoEstado && u->getRol() == "ADMINISTRADOR") {
+        int adminsActivos = 0;
+        for (const auto& otro : usuarios) {
+            if (otro.isActivo() && otro.getRol() == "ADMINISTRADOR") adminsActivos++;
+        }
+        if (adminsActivos <= 1) {
+            throw ReglaNegocioException("No se puede deshabilitar al unico administrador activo del sistema.");
+        }
+    }
     if (u->isActivo() == nuevoEstado) {
         throw ReglaNegocioException(nuevoEstado ? "La cuenta ya se encuentra activa." : "La cuenta ya se encuentra deshabilitada.");
     }
@@ -240,6 +249,18 @@ void ClinicaServicio::agregarMedico(const std::string& dni, const std::string& n
         throw ReglaNegocioException("Ya existe un medico registrado con el DNI " + dni);
     }
 
+    // Si ese mismo DNI ya esta cargado como paciente, el nombre, apellido y edad tienen que coincidir
+    Paciente* pacMismoDni = buscarPacientePorDni(dni);
+    if (pacMismoDni != nullptr) {
+        if (Validaciones::aMinusculasAscii(pacMismoDni->getNombre()) != Validaciones::aMinusculasAscii(nombre) ||
+            Validaciones::aMinusculasAscii(pacMismoDni->getApellido()) != Validaciones::aMinusculasAscii(apellido) ||
+            pacMismoDni->getEdad() != edad) {
+            throw ReglaNegocioException("El DNI " + dni + " ya esta en pacientes como " +
+                pacMismoDni->getApellido() + ", " + pacMismoDni->getNombre() + " (" +
+                std::to_string(pacMismoDni->getEdad()) + " anos). Los datos personales deben coincidir.");
+        }
+    }
+
     for (const auto& m : medicos) {
         if (m.getMatricula() == matNorm) {
             throw ReglaNegocioException("Ya existe un medico registrado con la matricula " + matNorm);
@@ -283,6 +304,13 @@ void ClinicaServicio::modificarMedico(int id, int edad, const std::string& telef
     m->setTelefono(telLimpio);
     m->setMatricula(matNorm);
     m->setEspecialidad(especialidad);
+
+    // Si esa persona tambien esta como paciente, actualizamos su edad ahi tambien para no quedar desfasados
+    Paciente* pacMismoDni = buscarPacientePorDni(m->getDni());
+    if (pacMismoDni != nullptr) {
+        pacMismoDni->setEdad(edad);
+    }
+
     guardarDatos();
 }
 
@@ -293,6 +321,11 @@ void ClinicaServicio::bajaLogicaMedico(int id) {
     }
     if (!m->isActivo()) {
         throw ReglaNegocioException("El medico ya se encuentra dado de baja.");
+    }
+    int pend = contarTurnosPendientesMedico(id);
+    if (pend > 0) {
+        throw ReglaNegocioException("No se puede dar de baja al medico porque todavia tiene " +
+            std::to_string(pend) + " turno(s) PENDIENTE(S). Cancele o reprograme esos turnos primero.");
     }
     m->setActivo(false);
     guardarDatos();
@@ -354,16 +387,37 @@ void ClinicaServicio::agregarPaciente(const std::string& dni, const std::string&
     if (!Validaciones::esObraSocialValida(obraSocial)) {
         throw DatoInvalidoException("Nombre de Obra Social invalido.");
     }
-    if (!Validaciones::esNumeroAfiliadoValido(numeroAfiliado)) {
-        throw DatoInvalidoException("Numero de afiliado invalido.");
+    std::string afNorm = Validaciones::aMayusculasAscii(Validaciones::normalizarEspacios(numeroAfiliado));
+    bool esParticular = (Validaciones::aMinusculasAscii(obraSocial) == "particular");
+    if (esParticular) {
+        afNorm = "S/N";
+    } else {
+        if (afNorm == "S/N") {
+            throw DatoInvalidoException("Un paciente con obra social (" + obraSocial + ") debe ingresar su numero de afiliado, no 'S/N'.");
+        }
+        if (!Validaciones::esNumeroAfiliadoValido(afNorm)) {
+            throw DatoInvalidoException("Numero de afiliado invalido.");
+        }
     }
 
     if (buscarPacientePorDni(dni) != nullptr) {
         throw ReglaNegocioException("Ya existe un paciente registrado con el DNI " + dni);
     }
 
+    // Si ese mismo DNI ya esta cargado como medico, el nombre, apellido y edad deben coincidir
+    Medico* medMismoDni = buscarMedicoPorDni(dni);
+    if (medMismoDni != nullptr) {
+        if (Validaciones::aMinusculasAscii(medMismoDni->getNombre()) != Validaciones::aMinusculasAscii(nombre) ||
+            Validaciones::aMinusculasAscii(medMismoDni->getApellido()) != Validaciones::aMinusculasAscii(apellido) ||
+            medMismoDni->getEdad() != edad) {
+            throw ReglaNegocioException("El DNI " + dni + " ya esta en medicos como Dr/a. " +
+                medMismoDni->getApellido() + ", " + medMismoDni->getNombre() + " (" +
+                std::to_string(medMismoDni->getEdad()) + " anos). Los datos personales deben coincidir.");
+        }
+    }
+
     int nuevoId = obtenerSiguienteIdPaciente();
-    Paciente nuevo(nuevoId, dni, nombre, apellido, edad, telLimpio, obraSocial, numeroAfiliado, true);
+    Paciente nuevo(nuevoId, dni, nombre, apellido, edad, telLimpio, obraSocial, afNorm, true);
     pacientes.push_back(nuevo);
     guardarDatos();
 }
@@ -385,14 +439,33 @@ void ClinicaServicio::modificarPaciente(int id, int edad, const std::string& tel
     if (!Validaciones::esObraSocialValida(obraSocial)) {
         throw DatoInvalidoException("Nombre de Obra Social invalido.");
     }
-    if (!Validaciones::esNumeroAfiliadoValido(numeroAfiliado)) {
-        throw DatoInvalidoException("Numero de afiliado invalido.");
+    std::string afNorm = Validaciones::aMayusculasAscii(Validaciones::normalizarEspacios(numeroAfiliado));
+    bool esParticular = (Validaciones::aMinusculasAscii(obraSocial) == "particular");
+    if (esParticular) {
+        afNorm = "S/N";
+    } else {
+        if (afNorm == "S/N") {
+            throw DatoInvalidoException("Un paciente con obra social (" + obraSocial + ") debe ingresar su numero de afiliado, no 'S/N'.");
+        }
+        if (!Validaciones::esNumeroAfiliadoValido(afNorm)) {
+            throw DatoInvalidoException("Numero de afiliado invalido.");
+        }
+    }
+
+    // Si tambien es medico, controlamos que la edad siga siendo valida para un profesional y la sincronizamos
+    Medico* medMismoDni = buscarMedicoPorDni(p->getDni());
+    if (medMismoDni != nullptr) {
+        if (!Validaciones::esEdadValida(edad, 22, 90)) {
+            throw ReglaNegocioException("Esta persona tambien es medico registrado (DNI " + p->getDni() +
+                "): su edad debe mantenerse entre 22 y 90 anos.");
+        }
+        medMismoDni->setEdad(edad);
     }
 
     p->setEdad(edad);
     p->setTelefono(telLimpio);
     p->setObraSocial(obraSocial);
-    p->setNumeroAfiliado(numeroAfiliado);
+    p->setNumeroAfiliado(afNorm);
     guardarDatos();
 }
 
@@ -403,6 +476,11 @@ void ClinicaServicio::bajaLogicaPaciente(int id) {
     }
     if (!p->isActivo()) {
         throw ReglaNegocioException("El paciente ya se encuentra dado de baja.");
+    }
+    int pend = contarTurnosPendientesPaciente(id);
+    if (pend > 0) {
+        throw ReglaNegocioException("No se puede dar de baja al paciente porque tiene " +
+            std::to_string(pend) + " turno(s) PENDIENTE(S). Cancele esos turnos primero.");
     }
     p->setActivo(false);
     guardarDatos();
@@ -446,6 +524,9 @@ int ClinicaServicio::asignarTurno(int idMedico, int idPaciente, const std::strin
     if (!Validaciones::esHoraCadenaValida(hora)) {
         throw DatoInvalidoException("El horario ingresado esta fuera del rango clinico (08:00 a 20:00).");
     }
+    if (!Validaciones::esFechaHoraNoPasada(fecha, hora)) {
+        throw ReglaNegocioException("No se pueden asignar turnos en fechas u horarios que ya pasaron.");
+    }
     if (!Validaciones::esMotivoValido(motivo)) {
         throw DatoInvalidoException("El motivo de consulta contiene caracteres no permitidos.");
     }
@@ -464,6 +545,17 @@ int ClinicaServicio::asignarTurno(int idMedico, int idPaciente, const std::strin
     }
     if (!pac->isActivo()) {
         throw ReglaNegocioException("El paciente seleccionado esta de baja logica.");
+    }
+
+    // Un medico no puede sacarse turno para atenderse a si mismo
+    if (med->getDni() == pac->getDni()) {
+        throw ReglaNegocioException("Un profesional no puede asignarse un turno para atenderse a si mismo.");
+    }
+
+    // Revisamos que la edad del paciente tenga sentido con la especialidad elegida (ej: Pediatria / Geriatria)
+    std::string errorEdadEsp;
+    if (!esEdadCompatibleConEspecialidad(pac->getEdad(), med->getEspecialidad(), errorEdadEsp)) {
+        throw ReglaNegocioException(errorEdadEsp);
     }
 
     for (const auto& t : turnos) {
@@ -511,6 +603,9 @@ void ClinicaServicio::reprogramarTurno(int idTurno, const std::string& nuevaFech
     if (!Validaciones::esHoraCadenaValida(nuevaHora)) {
         throw DatoInvalidoException("El nuevo horario ingresado esta fuera del rango clinico.");
     }
+    if (!Validaciones::esFechaHoraNoPasada(nuevaFecha, nuevaHora)) {
+        throw ReglaNegocioException("No se puede reprogramar un turno a una fecha u horario que ya paso.");
+    }
 
     Turno* t = buscarTurnoPorId(idTurno);
     if (!t) {
@@ -521,6 +616,18 @@ void ClinicaServicio::reprogramarTurno(int idTurno, const std::string& nuevaFech
     }
     if (t->getEstado() == "ATENDIDO") {
         throw ReglaNegocioException("No se puede reprogramar un turno que ya fue atendido.");
+    }
+    if (t->getFecha() == nuevaFecha && t->getHora() == nuevaHora) {
+        throw ReglaNegocioException("La nueva fecha y hora coinciden con el horario actual del turno.");
+    }
+
+    Medico* med = buscarMedicoPorId(t->getIdMedico());
+    if (!med || !med->isActivo()) {
+        throw ReglaNegocioException("No se puede reprogramar: el medico asignado esta dado de baja.");
+    }
+    Paciente* pac = buscarPacientePorId(t->getIdPaciente());
+    if (!pac || !pac->isActivo()) {
+        throw ReglaNegocioException("No se puede reprogramar: el paciente del turno esta dado de baja.");
     }
 
     for (const auto& otro : turnos) {
@@ -559,6 +666,12 @@ void ClinicaServicio::cambiarEstadoTurno(int idTurno, const std::string& nuevoEs
     if (!t) {
         throw EntidadNoEncontradaException("No se encontro el turno solicitado.");
     }
+    if (t->getEstado() == "ATENDIDO") {
+        throw ReglaNegocioException("Un turno ya ATENDIDO es definitivo y no puede cambiar de estado.");
+    }
+    if (t->getEstado() == "CANCELADO") {
+        throw ReglaNegocioException("Un turno CANCELADO no puede reactivarse para evitar choques de agenda. Asigne un nuevo turno.");
+    }
     t->setEstado(nuevoEstado);
     sincronizarArbol();
     guardarDatos();
@@ -595,6 +708,41 @@ bool ClinicaServicio::estaPacienteOcupado(int idPaciente, const std::string& fec
         }
     }
     return false;
+}
+
+bool ClinicaServicio::esEdadCompatibleConEspecialidad(int edad, const std::string& especialidad, std::string& mensajeError) const {
+    std::string espMin = Validaciones::aMinusculasAscii(especialidad);
+    if (espMin.find("pediatr") != std::string::npos && edad > 18) {
+        mensajeError = "La especialidad Pediatria atiende unicamente a pacientes de hasta 18 anos (el paciente tiene " +
+                       std::to_string(edad) + " anos).";
+        return false;
+    }
+    if ((espMin.find("geriatr") != std::string::npos || espMin.find("geront") != std::string::npos) && edad < 60) {
+        mensajeError = "La especialidad Geriatria atiende unicamente a pacientes de 60 anos o mas (el paciente tiene " +
+                       std::to_string(edad) + " anos).";
+        return false;
+    }
+    return true;
+}
+
+int ClinicaServicio::contarTurnosPendientesMedico(int idMedico) const {
+    int cant = 0;
+    for (const auto& t : turnos) {
+        if (t.getIdMedico() == idMedico && t.getEstado() == "PENDIENTE") {
+            cant++;
+        }
+    }
+    return cant;
+}
+
+int ClinicaServicio::contarTurnosPendientesPaciente(int idPaciente) const {
+    int cant = 0;
+    for (const auto& t : turnos) {
+        if (t.getIdPaciente() == idPaciente && t.getEstado() == "PENDIENTE") {
+            cant++;
+        }
+    }
+    return cant;
 }
 
 std::vector<std::string> ClinicaServicio::obtenerEspecialidadesDisponibles() const {

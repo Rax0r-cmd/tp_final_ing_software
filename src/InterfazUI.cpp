@@ -766,6 +766,7 @@ void InterfazUI::vistaAltaMedico() {
 
     // Chequeamos el DNI apenas lo escribe para avisarle si ya esta cargado
     std::string dni;
+    Paciente* pacMismoDni = nullptr;
     while (true) {
         dni = leerDNI("  ▸ DNI (7 u 8 digitos sin puntos): ", true);
         if (dni == "0") {
@@ -779,19 +780,39 @@ void InterfazUI::vistaAltaMedico() {
             std::cout << "  " << ROJO << "[✕] El DNI " << dni << " ya pertenece a Dr/a. "
                       << existente->getApellido() << ", " << existente->getNombre()
                       << " (" << (existente->isActivo() ? "Activo" : "Baja logica") << "). Ingrese otro DNI.\n" << RESET;
-        } else {
-            break;
+            continue;
         }
+
+        // Si ya figura como paciente, revisamos que tenga edad valida para medico
+        pacMismoDni = servicio.buscarPacientePorDni(dni);
+        if (pacMismoDni != nullptr && !esEdadValida(pacMismoDni->getEdad(), 22, 90)) {
+            std::cout << "  " << ROJO << "[✕] El DNI " << dni << " ya esta registrado en pacientes como "
+                      << pacMismoDni->getApellido() << ", " << pacMismoDni->getNombre() << " ("
+                      << pacMismoDni->getEdad() << " anos). No puede darse de alta como medico (minimo 22 anos).\n" << RESET;
+            pacMismoDni = nullptr;
+            continue;
+        }
+        break;
     }
 
-    std::string nombre = leerNombreOApellido("  ▸ Nombre (solo letras): ", true);
-    if (nombre == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+    std::string nombre, apellido;
+    int edad = 0;
+    if (pacMismoDni != nullptr) {
+        nombre = pacMismoDni->getNombre();
+        apellido = pacMismoDni->getApellido();
+        edad = pacMismoDni->getEdad();
+        std::cout << "  " << AZUL << "[i] Persona ya registrada en Pacientes: se cargan automaticamente "
+                  << apellido << ", " << nombre << " (" << edad << " anos) para mantener coherencia.\n" << RESET;
+    } else {
+        nombre = leerNombreOApellido("  ▸ Nombre (solo letras): ", true);
+        if (nombre == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
-    std::string apellido = leerNombreOApellido("  ▸ Apellido (solo letras): ", true);
-    if (apellido == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+        apellido = leerNombreOApellido("  ▸ Apellido (solo letras): ", true);
+        if (apellido == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
-    int edad = leerEdad("  ▸ Edad del medico", 22, 90, true);
-    if (edad == -1) { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+        edad = leerEdad("  ▸ Edad del medico", 22, 90, true);
+        if (edad == -1) { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+    }
 
     std::string telefono = leerTelefono("  ▸ Telefono de contacto (ej: 1144556677): ", true);
     if (telefono == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
@@ -923,6 +944,14 @@ void InterfazUI::vistaBajaMedico() {
 
     if (!m->isActivo()) {
         imprimirMensajeAviso("Dr/a. " + m->getApellido() + " ya se encuentra en BAJA LOGICA. Use 'Reactivar medico' si desea habilitarlo.");
+        pausar();
+        return;
+    }
+
+    int pendMed = servicio.contarTurnosPendientesMedico(id);
+    if (pendMed > 0) {
+        imprimirMensajeError("No se puede dar de baja a Dr/a. " + m->getApellido() +
+                             " porque tiene " + std::to_string(pendMed) + " turno(s) PENDIENTE(S). Cancele o reprograme esos turnos primero.");
         pausar();
         return;
     }
@@ -1071,6 +1100,7 @@ void InterfazUI::vistaAltaPaciente() {
 
     // Chequeamos el DNI apenas lo escribe para avisarle si ya esta cargado
     std::string dni;
+    Medico* medMismoDni = nullptr;
     while (true) {
         dni = leerDNI("  ▸ DNI (7 u 8 digitos sin puntos): ", true);
         if (dni == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
@@ -1081,18 +1111,29 @@ void InterfazUI::vistaAltaPaciente() {
                       << existente->getApellido() << ", " << existente->getNombre()
                       << " (" << (existente->isActivo() ? "Activo" : "Baja logica") << "). Ingrese otro DNI.\n" << RESET;
         } else {
+            medMismoDni = servicio.buscarMedicoPorDni(dni);
             break;
         }
     }
 
-    std::string nombre = leerNombreOApellido("  ▸ Nombre (solo letras): ", true);
-    if (nombre == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+    std::string nombre, apellido;
+    int edad = 0;
+    if (medMismoDni != nullptr) {
+        nombre = medMismoDni->getNombre();
+        apellido = medMismoDni->getApellido();
+        edad = medMismoDni->getEdad();
+        std::cout << "  " << AZUL << "[i] Persona ya registrada en Staff Medico: se cargan automaticamente "
+                  << apellido << ", " << nombre << " (" << edad << " anos) para mantener coherencia.\n" << RESET;
+    } else {
+        nombre = leerNombreOApellido("  ▸ Nombre (solo letras): ", true);
+        if (nombre == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
-    std::string apellido = leerNombreOApellido("  ▸ Apellido (solo letras): ", true);
-    if (apellido == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+        apellido = leerNombreOApellido("  ▸ Apellido (solo letras): ", true);
+        if (apellido == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
-    int edad = leerEdad("  ▸ Edad del paciente", 1, 105, true);
-    if (edad == -1) { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+        edad = leerEdad("  ▸ Edad del paciente", 1, 105, true);
+        if (edad == -1) { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+    }
 
     std::string telefono = leerTelefono("  ▸ Telefono de contacto (ej: 1167891234): ", true);
     if (telefono == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
@@ -1105,8 +1146,16 @@ void InterfazUI::vistaAltaPaciente() {
         nroAfiliado = "S/N";
         std::cout << "  " << AZUL << "[i] Cobertura Particular detectada: Nro de Afiliado asignado automaticamente como 'S/N'." << RESET << "\n";
     } else {
-        nroAfiliado = leerNumeroAfiliado("  ▸ Nro de Afiliado (ej: 210-987654-1 o 'S/N'): ", true);
-        if (nroAfiliado == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+        while (true) {
+            nroAfiliado = leerNumeroAfiliado("  ▸ Nro de Afiliado de " + obraSocial + " (ej: 210-987654-1): ", true);
+            if (nroAfiliado == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+            if (aMayusculasAscii(nroAfiliado) == "S/N") {
+                std::cout << "  " << ROJO << "[✕] Como tiene Obra Social (" << obraSocial
+                          << "), debe ingresar su numero de credencial y no 'S/N'.\n" << RESET;
+            } else {
+                break;
+            }
+        }
     }
 
     try {
@@ -1164,8 +1213,16 @@ void InterfazUI::vistaModificarPaciente() {
         af = "S/N";
         std::cout << "  " << AZUL << "[i] Cobertura Particular: Nro de Afiliado establecido como 'S/N'." << RESET << "\n";
     } else {
-        af = leerNumeroAfiliado("  ▸ Nuevo Nro de Afiliado (o 'S/N'): ", true);
-        if (af == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+        while (true) {
+            af = leerNumeroAfiliado("  ▸ Nuevo Nro de Afiliado de " + os + " (ej: 210-987654-1): ", true);
+            if (af == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+            if (aMayusculasAscii(af) == "S/N") {
+                std::cout << "  " << ROJO << "[✕] Como tiene Obra Social (" << os
+                          << "), debe ingresar su numero de credencial y no 'S/N'.\n" << RESET;
+            } else {
+                break;
+            }
+        }
     }
 
     try {
@@ -1203,6 +1260,14 @@ void InterfazUI::vistaBajaPaciente() {
 
     if (!p->isActivo()) {
         imprimirMensajeAviso("El paciente " + p->getApellido() + ", " + p->getNombre() + " ya se encuentra en BAJA LOGICA.");
+        pausar();
+        return;
+    }
+
+    int pendPac = servicio.contarTurnosPendientesPaciente(id);
+    if (pendPac > 0) {
+        imprimirMensajeError("No se puede dar de baja al paciente " + p->getApellido() +
+                             " porque tiene " + std::to_string(pendPac) + " turno(s) PENDIENTE(S). Cancele esos turnos primero.");
         pausar();
         return;
     }
@@ -1398,7 +1463,7 @@ void InterfazUI::vistaAsignarTurno() {
     // Paso 2: elegir la especialidad medica
     imprimirBanner("ASIGNACION DE NUEVO TURNO");
     std::cout << "  " << VERDE << "[✓] Paciente: " << BLANCO << pac->getApellido() << ", " << pac->getNombre()
-              << GRIS << "  (DNI " << pac->getDni() << " • " << pac->getObraSocial() << ")" << RESET << "\n\n";
+              << GRIS << "  (DNI " << pac->getDni() << " • " << pac->getEdad() << " anos • " << pac->getObraSocial() << ")" << RESET << "\n\n";
 
     std::cout << "  " << BG_HEADER << " PASO 2/5 " << RESET << " " << BLANCO << NEGRITA
               << "Elija la especialidad medica requerida" << RESET << "\n\n";
@@ -1420,14 +1485,23 @@ void InterfazUI::vistaAsignarTurno() {
     imprimirOpcionMenu("0", "Cancelar reserva", "Volver al menu de gestion de turnos", ROJO);
     std::cout << "  " << TURQUESA << "└" << repetir("─", ANCHO_PANEL) << "┘" << RESET << "\n\n";
 
-    int opcEsp = leerEntero("  ▸ Seleccione Especialidad [0-" + std::to_string(opcionVerTodos) + "]: ", 0, opcionVerTodos);
-    if (opcEsp == 0) {
-        imprimirMensajeAviso("Reserva de turno cancelada.");
-        pausar();
-        return;
-    }
+    std::string especialidadElegida;
+    while (true) {
+        int opcEsp = leerEntero("  ▸ Seleccione Especialidad [0-" + std::to_string(opcionVerTodos) + "]: ", 0, opcionVerTodos);
+        if (opcEsp == 0) {
+            imprimirMensajeAviso("Reserva de turno cancelada.");
+            pausar();
+            return;
+        }
 
-    std::string especialidadElegida = (opcEsp == opcionVerTodos) ? "" : especialidades[static_cast<size_t>(opcEsp - 1)];
+        especialidadElegida = (opcEsp == opcionVerTodos) ? "" : especialidades[static_cast<size_t>(opcEsp - 1)];
+        std::string errEdadEsp;
+        if (!especialidadElegida.empty() && !servicio.esEdadCompatibleConEspecialidad(pac->getEdad(), especialidadElegida, errEdadEsp)) {
+            std::cout << "  " << ROJO << "[✕] " << errEdadEsp << " Elija otra especialidad.\n" << RESET;
+        } else {
+            break;
+        }
+    }
 
     // Paso 3: elegir un medico de esa especialidad
     imprimirBanner("ASIGNACION DE NUEVO TURNO");
@@ -1453,6 +1527,7 @@ void InterfazUI::vistaAsignarTurno() {
         }
 
         med = servicio.buscarMedicoPorId(idMed);
+        std::string errEdadMed;
         if (!med) {
             std::cout << "  " << ROJO << "[✕] No existe ningun medico con el ID " << idMed << ".\n" << RESET;
         } else if (!med->isActivo()) {
@@ -1460,6 +1535,10 @@ void InterfazUI::vistaAsignarTurno() {
         } else if (!especialidadElegida.empty() && med->getEspecialidad() != especialidadElegida) {
             std::cout << "  " << ROJO << "[✕] Dr/a. " << med->getApellido() << " atiende " << med->getEspecialidad()
                       << ", no " << especialidadElegida << ". Seleccione un ID de la lista filtrada.\n" << RESET;
+        } else if (med->getDni() == pac->getDni()) {
+            std::cout << "  " << ROJO << "[✕] Un profesional no puede asignarse un turno para atenderse a si mismo. Elija otro medico.\n" << RESET;
+        } else if (!servicio.esEdadCompatibleConEspecialidad(pac->getEdad(), med->getEspecialidad(), errEdadMed)) {
+            std::cout << "  " << ROJO << "[✕] " << errEdadMed << " Elija otro profesional.\n" << RESET;
         } else {
             break;
         }
@@ -1491,7 +1570,10 @@ void InterfazUI::vistaAsignarTurno() {
             return;
         }
 
-        if (servicio.estaMedicoOcupado(idMed, fecha, hora)) {
+        if (!esFechaHoraNoPasada(fecha, hora)) {
+            std::cout << "  " << ROJO << "[✕] FECHA U HORA PASADA: No se pueden asignar turnos en el pasado (hoy es "
+                      << obtenerFechaActualStr() << " " << obtenerHoraActualStr() << " hs). Elija una fecha/hora futura.\n" << RESET;
+        } else if (servicio.estaMedicoOcupado(idMed, fecha, hora)) {
             std::cout << "  " << ROJO << "[✕] HORARIO OCUPADO: Dr/a. " << med->getApellido()
                       << " ya tiene un turno el " << fecha << " a las " << hora << " hs. Elija otro horario.\n" << RESET;
         } else if (servicio.estaPacienteOcupado(idPac, fecha, hora)) {
@@ -1627,6 +1709,14 @@ void InterfazUI::vistaReprogramarTurno() {
         return;
     }
 
+    Medico* medT = servicio.buscarMedicoPorId(t->getIdMedico());
+    Paciente* pacT = servicio.buscarPacientePorId(t->getIdPaciente());
+    if (!medT || !medT->isActivo() || !pacT || !pacT->isActivo()) {
+        imprimirMensajeError("No se puede reprogramar porque el medico o el paciente asociado esta dado de baja.");
+        pausar();
+        return;
+    }
+
     std::string nuevaFecha, nuevaHora;
     while (true) {
         nuevaFecha = leerFecha("  ▸ Nueva fecha", true);
@@ -1635,7 +1725,12 @@ void InterfazUI::vistaReprogramarTurno() {
         nuevaHora = leerHora("  ▸ Nueva hora", true);
         if (nuevaHora == "0") { imprimirMensajeAviso("Reprogramacion cancelada."); pausar(); return; }
 
-        if (servicio.estaMedicoOcupado(t->getIdMedico(), nuevaFecha, nuevaHora, idTurno)) {
+        if (!esFechaHoraNoPasada(nuevaFecha, nuevaHora)) {
+            std::cout << "  " << ROJO << "[✕] FECHA U HORA PASADA: No se puede reprogramar al pasado (hoy es "
+                      << obtenerFechaActualStr() << " " << obtenerHoraActualStr() << " hs).\n" << RESET;
+        } else if (nuevaFecha == t->getFecha() && nuevaHora == t->getHora()) {
+            std::cout << "  " << ROJO << "[✕] Eligio exactamente la misma fecha y hora que ya tenia el turno. Ingrese otro horario.\n" << RESET;
+        } else if (servicio.estaMedicoOcupado(t->getIdMedico(), nuevaFecha, nuevaHora, idTurno)) {
             std::cout << "  " << ROJO << "[✕] HORARIO OCUPADO: El medico ya tiene un turno el "
                       << nuevaFecha << " a las " << nuevaHora << " hs.\n" << RESET;
         } else if (servicio.estaPacienteOcupado(t->getIdPaciente(), nuevaFecha, nuevaHora, idTurno)) {
@@ -1677,6 +1772,17 @@ void InterfazUI::vistaCambiarEstadoTurno() {
     }
 
     std::cout << "\n  " << BLANCO << "Turno actual: " << RESET << *t << "\n\n";
+    if (t->getEstado() == "ATENDIDO") {
+        imprimirMensajeAviso("El turno ya fue ATENDIDO y su estado es definitivo.");
+        pausar();
+        return;
+    }
+    if (t->getEstado() == "CANCELADO") {
+        imprimirMensajeAviso("El turno esta CANCELADO y no puede reactivarse para evitar choques de agenda. Asigne un nuevo turno.");
+        pausar();
+        return;
+    }
+
     std::cout << "  " << TURQUESA << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
     imprimirOpcionMenu("1", "PENDIENTE", "Consulta programada a la espera de atencion", AMARILLO);
     imprimirOpcionMenu("2", "ATENDIDO", "Consulta medica efectuada correctamente", VERDE);

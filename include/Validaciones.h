@@ -59,6 +59,8 @@ namespace Validaciones {
     bool esContrasenaValida(const std::string& texto);
     bool esBisiesto(int anio);
     bool esFechaValida(int dia, int mes, int anio);
+    bool esFechaNoPasada(const std::string& fecha);
+    bool esFechaHoraNoPasada(const std::string& fecha, const std::string& hora);
 
     // Ayudas varias para acomodar texto, sacar fecha/hora y limpiar la pantalla
     std::string normalizarEspacios(const std::string& texto);
