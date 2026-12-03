@@ -19,8 +19,10 @@
 
 **MedSys Clínica Central v2.0** es una aplicación de consola desarrollada en **C++17** para gestionar médicos, pacientes, usuarios y la agenda de turnos de una clínica o consultorio. Incorpora **control de acceso por usuario y contraseña**, **reserva guiada por especialidad médica**, **validación profunda en dos capas** (bloqueo de símbolos, números en letras y pegado/arrastre de archivos o imágenes) y un **Árbol Binario de Búsqueda (`ArbolABB<T>`)** implementado desde cero con recursión y persistencia en disco.
 
-> **Documentación completa (carpeta `Documentacion/`):**  
-> - **PDF Integral (Manual de Usuario + DER + Diccionario de Datos + Documentación Técnica):** [Documentacion/Documentacion_Sistema_Turnos.pdf](Documentacion/Documentacion_Sistema_Turnos.pdf)
+> **Documentación completa (carpeta `Documentacion/` — 3 documentos independientes):**  
+> - **1. Manual de Usuario** (vocabulario cotidiano para dirección y recepción): [Documentacion/Manual_de_Usuario.pdf](Documentacion/Manual_de_Usuario.pdf)  
+> - **2. Diccionario de Datos y DER** (DER conceptual, DER detallado, entidades y archivos): [Documentacion/Diccionario_de_Datos.pdf](Documentacion/Diccionario_de_Datos.pdf)  
+> - **3. Manual de Desarrollo** (arquitectura, UML, pautas, validaciones, ABB y compilación): [Documentacion/Manual_de_Desarrollo.pdf](Documentacion/Manual_de_Desarrollo.pdf)
 
 ---
 
@@ -85,7 +87,7 @@ TP_Final_Ing_software/
 ├── include/          # Encabezados (.h) de entidades, arbol ABB, validaciones, servicio y UI
 ├── src/              # Implementaciones (.cpp)
 ├── data/             # Archivos de persistencia (.txt y arbol_turnos.dat)
-├── Documentacion/    # PDF integral monocromatico y diagramas (DER Conceptual, DER Detallado, UML)
+├── Documentacion/    # 3 PDFs independientes (Manual de Usuario, Diccionario de Datos, Manual de Desarrollo) y diagramas
 ├── lib/              # Libreria estatica generada (libentidades.a)
 ├── compilar.bat      # Script de compilacion y ejecucion automatica en Windows
 ├── Makefile          # Compilacion con GNU Make
