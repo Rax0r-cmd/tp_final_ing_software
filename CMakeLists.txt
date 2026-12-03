@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include_directories(include)
 
-# 1. Cada entidad como libreria estatica (Opcional cumplido)
+# Libreria con todas las clases de entidades juntas
 add_library(entidades STATIC
     src/Persona.cpp
     src/Medico.cpp
@@ -15,7 +15,7 @@ add_library(entidades STATIC
     src/Usuario.cpp
 )
 
-# 2. Programa principal
+# Ejecutable principal del programa
 add_executable(sistema_turnos
     src/Validaciones.cpp
     src/ClinicaServicio.cpp
@@ -23,5 +23,5 @@ add_executable(sistema_turnos
     src/main.cpp
 )
 
-# 3. Vinculacion de la libreria de entidades al ejecutable
+# Conectamos la libreria de entidades con el programa principal
 target_link_libraries(sistema_turnos PRIVATE entidades)

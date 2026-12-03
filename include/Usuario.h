@@ -4,15 +4,14 @@
 #include <string>
 #include <cstdint>
 
-// Entidad Usuario del sistema: gestiona el acceso autenticado por usuario y contrasena.
-// Utiliza hash FNV-1a 64-bit con sal para evitar guardar claves en texto plano en disco.
+// Clase Usuario: guarda las cuentas que pueden entrar al programa con usuario y contrasena
 class Usuario {
 private:
     int id;
     std::string username;
     std::string passwordHash;
     std::string nombreCompleto;
-    std::string rol;   // "ADMINISTRADOR" o "RECEPCION"
+    std::string rol;   // puede ser ADMINISTRADOR o RECEPCION
     bool activo;
 
 public:
@@ -21,7 +20,7 @@ public:
             const std::string& nombreCompleto, const std::string& rol, bool activo = true);
     ~Usuario();
 
-    // Getters y Setters
+    // Getters y setters
     int getId() const;
     void setId(int nuevoId);
 
@@ -40,11 +39,11 @@ public:
     bool isActivo() const;
     void setActivo(bool estado);
 
-    // Seguridad de contrasenas
+    // Mezcla la contrasena para no guardarla tal cual y comprueba si coincide
     static std::string calcularHash(const std::string& clavePlana);
     bool verificarContrasena(const std::string& clavePlana) const;
 
-    // Persistencia compatible con el template GestorArchivos<T>
+    // Para guardar y leer usuarios del archivo usando GestorArchivos
     std::string toLineaArchivo() const;
     static Usuario fromLineaArchivo(const std::string& linea);
 };

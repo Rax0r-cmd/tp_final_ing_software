@@ -10,7 +10,7 @@
 #include "Usuario.h"
 #include "ArbolABB.h"
 
-// Clase de servicio que encapsula la logica de negocio, autenticacion, persistencia y colecciones
+// Clase principal que maneja todas las listas, reglas de la clinica, login y guardado en archivos
 class ClinicaServicio {
 private:
     std::vector<Medico> medicos;
@@ -18,37 +18,37 @@ private:
     std::vector<Turno> turnos;
     std::vector<Usuario> usuarios;
 
-    // Estructura de datos propia en template para indexar y ordenar turnos cronologicamente
+    // Arbol binario hecho por nosotros para tener los turnos ordenados por fecha y hora
     ArbolABB<Turno> arbolTurnos;
 
-    // Rutas fijas a los archivos en la carpeta data
+    // Donde se guardan los archivos
     const std::string rutaMedicos   = "data/medicos.txt";
     const std::string rutaPacientes = "data/pacientes.txt";
     const std::string rutaTurnos    = "data/turnos.txt";
     const std::string rutaUsuarios  = "data/usuarios.txt";
-    const std::string rutaArbol     = "data/arbol_turnos.dat"; // Persistencia de la estructura de datos
+    const std::string rutaArbol     = "data/arbol_turnos.dat";
 
-    // Generadores de IDs correlativos
+    // Calculan el siguiente numero de ID disponible
     int obtenerSiguienteIdMedico() const;
     int obtenerSiguienteIdPaciente() const;
     int obtenerSiguienteIdTurno() const;
     int obtenerSiguienteIdUsuario() const;
 
-    // Reconstruye el arbol binario a partir del vector de turnos en memoria
+    // Vuelve a cargar el arbol cuando cambia algun turno
     void sincronizarArbol();
 
-    // Crea cuentas por defecto si data/usuarios.txt no existe o esta vacio
+    // Si todavia no existe el archivo de usuarios, crea admin y recepcion solos
     void inicializarUsuariosPorDefecto();
 
 public:
     ClinicaServicio();
     ~ClinicaServicio();
 
-    // Carga inicial y guardado en archivos (incluye persistencia de la estructura de datos)
+    // Carga y guarda todo en los archivos
     void cargarDatos();
     void guardarDatos();
 
-    // ================= AUTENTICACION Y USUARIOS =================
+    // Parte de usuarios y login
     Usuario autenticarUsuario(const std::string& username, const std::string& clavePlana) const;
     void cambiarContrasena(const std::string& username, const std::string& claveActual, const std::string& claveNueva);
     void agregarUsuario(const std::string& username, const std::string& clavePlana,
@@ -58,7 +58,7 @@ public:
     Usuario* buscarUsuarioPorId(int id);
     const std::vector<Usuario>& getUsuarios() const;
 
-    // ================= CRUD MEDICOS =================
+    // ABM y consultas de medicos
     void agregarMedico(const std::string& dni, const std::string& nombre,
                        const std::string& apellido, const std::string& telefono,
                        const std::string& matricula, const std::string& especialidad);
@@ -71,7 +71,7 @@ public:
     Medico* buscarMedicoPorMatricula(const std::string& matricula);
     const std::vector<Medico>& getMedicos() const;
 
-    // ================= CRUD PACIENTES =================
+    // ABM y consultas de pacientes
     void agregarPaciente(const std::string& dni, const std::string& nombre,
                          const std::string& apellido, const std::string& telefono,
                          const std::string& obraSocial, const std::string& numeroAfiliado);
@@ -83,7 +83,7 @@ public:
     Paciente* buscarPacientePorDni(const std::string& dni);
     const std::vector<Paciente>& getPacientes() const;
 
-    // ================= GESTION DE TURNOS =================
+    // Todo lo de turnos
     int asignarTurno(int idMedico, int idPaciente, const std::string& fecha,
                      const std::string& hora, const std::string& motivo);
     void cancelarTurno(int idTurno);
@@ -91,34 +91,34 @@ public:
     void cambiarEstadoTurno(int idTurno, const std::string& nuevoEstado);
     Turno* buscarTurnoPorId(int idTurno);
 
-    // Verificacion de disponibilidad de horarios en tiempo real
+    // Chequean al momento si el medico o el paciente ya tienen ocupado ese horario
     bool estaMedicoOcupado(int idMedico, const std::string& fecha, const std::string& hora, int excluirIdTurno = 0) const;
     bool estaPacienteOcupado(int idPaciente, const std::string& fecha, const std::string& hora, int excluirIdTurno = 0) const;
 
-    // Consulta y filtrado de especialidades medicas disponibles
+    // Devuelven las especialidades activas y los medicos de cada una
     std::vector<std::string> obtenerEspecialidadesDisponibles() const;
     std::vector<Medico> obtenerMedicosPorEspecialidad(const std::string& especialidad) const;
 
-    // Listado cronologico usando el ArbolABB implementado (Recorrido inorden recursivo)
+    // Saca los turnos ordenados recorriendo el arbol en orden
     std::vector<Turno> obtenerTurnosCronologicos() const;
 
-    // Visualizacion del arbol (Recursion aplicada y visible)
+    // Dibuja el arbol y devuelve cuantos niveles tiene
     void mostrarEstructuraArbol() const;
     int getAlturaArbol() const;
 
-    // Comprobante usando la funcion friend
+    // Llama a la funcion friend para mostrar el ticket del turno
     void imprimirTicket(int idTurno);
 
-    // ================= REPORTES Y ESTADISTICAS =================
+    // Filtros y estadisticas para reportes
     std::vector<Turno> filtrarTurnosPorFecha(const std::string& fecha) const;
     std::vector<Turno> filtrarTurnosPorMedico(int idMedico) const;
     std::vector<Turno> filtrarTurnosPorPaciente(int idPaciente) const;
 
-    // Estadisticas de uso de la clinica
+    // Cuenta cuantos turnos hay por estado y por especialidad
     void obtenerEstadisticas(int& totalTurnos, int& pendientes, int& atendidos, int& cancelados) const;
     std::vector<std::pair<std::string, int>> obtenerTurnosPorEspecialidad() const;
 
-    // Exportar cualquier reporte a un archivo de texto en disco
+    // Guarda un reporte en un archivo txt dentro de data/
     void exportarReporteTexto(const std::string& nombreArchivo, const std::string& contenido) const;
 };
 

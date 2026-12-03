@@ -4,11 +4,11 @@
 #include "Persona.h"
 #include <string>
 
-// Forward declarations
+// Avisamos que estas clases existen mas adelante
 class Turno;
 class Medico;
 
-// Entidad Paciente: hereda de Persona y contiene los datos de su cobertura medica
+// Clase Paciente: hereda de Persona y suma obra social y numero de afiliado
 class Paciente : public Persona {
 private:
     std::string obraSocial;
@@ -22,7 +22,7 @@ public:
              bool activo = true);
     virtual ~Paciente();
 
-    // Sobrescritura polimorfica para los datos particulares del paciente
+    // Muestra los datos del paciente en pantalla
     void mostrarDatos() const override;
 
     std::string getObraSocial() const;
@@ -31,10 +31,10 @@ public:
     std::string getNumeroAfiliado() const;
     void setNumeroAfiliado(const std::string& nuevoNro);
 
-    // Funcion friend que emite el comprobante accediendo a atributos privados
+    // Funcion amiga para armar el comprobante del turno leyendo los atributos privados
     friend void generarComprobanteTurno(const Turno& t, const Medico& m, const Paciente& p);
 
-    // Helpers para la persistencia en archivo
+    // Funciones para pasar el paciente a texto y volverlo a leer del archivo
     std::string toLineaArchivo() const;
     static Paciente fromLineaArchivo(const std::string& linea);
 };

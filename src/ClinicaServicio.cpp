@@ -16,7 +16,7 @@ ClinicaServicio::~ClinicaServicio() {
     try {
         guardarDatos();
     } catch (...) {
-        // Evitamos propagar excepciones en destructores
+        // En el destructor no tiramos errores para que el programa cierre bien
     }
 }
 
@@ -61,12 +61,12 @@ void ClinicaServicio::cargarDatos() {
             inicializarUsuariosPorDefecto();
         }
 
-        // Intentamos cargar la estructura persistida del arbol directamente
+        // Cargamos el arbol desde su archivo si ya existe y tiene datos
         std::ifstream fArbol(rutaArbol);
         if (fArbol.is_open() && fArbol.peek() != std::ifstream::traits_type::eof()) {
             fArbol.close();
             arbolTurnos.cargarEstructura(rutaArbol);
-            // Si difiere la cantidad de turnos por edicion externa, resincronizamos
+            // Si tocaron turnos.txt a mano y no coincide la cantidad, lo rearmamos
             if (static_cast<size_t>(arbolTurnos.getCantidad()) != turnos.size()) {
                 sincronizarArbol();
             }
@@ -119,7 +119,7 @@ int ClinicaServicio::obtenerSiguienteIdUsuario() const {
     return maxId + 1;
 }
 
-// ================= AUTENTICACION Y USUARIOS =================
+// Parte de login y usuarios
 
 Usuario ClinicaServicio::autenticarUsuario(const std::string& username, const std::string& clavePlana) const {
     std::string userNorm = Validaciones::aMinusculasAscii(Validaciones::normalizarEspacios(username));
@@ -203,7 +203,7 @@ Usuario* ClinicaServicio::buscarUsuarioPorUsername(const std::string& username) 
 }
 
 Usuario* ClinicaServicio::buscarUsuarioPorId(int id) {
-    // Reutilizamos la funcion template generica buscarElementoPorId (Tema: Templates de funciones)
+    // Usamos la funcion template generica para buscar por ID
     return buscarElementoPorId(usuarios, id);
 }
 
@@ -211,7 +211,7 @@ const std::vector<Usuario>& ClinicaServicio::getUsuarios() const {
     return usuarios;
 }
 
-// ================= CRUD MEDICOS =================
+// Parte de medicos
 
 void ClinicaServicio::agregarMedico(const std::string& dni, const std::string& nombre,
                                    const std::string& apellido, const std::string& telefono,
@@ -304,7 +304,7 @@ void ClinicaServicio::reactivarMedico(int id) {
 }
 
 Medico* ClinicaServicio::buscarMedicoPorId(int id) {
-    // Reutilizamos la funcion template generica buscarElementoPorId
+    // Usamos la misma funcion template para buscar medicos por ID
     return buscarElementoPorId(medicos, id);
 }
 
@@ -326,7 +326,7 @@ const std::vector<Medico>& ClinicaServicio::getMedicos() const {
     return medicos;
 }
 
-// ================= CRUD PACIENTES =================
+// Parte de pacientes
 
 void ClinicaServicio::agregarPaciente(const std::string& dni, const std::string& nombre,
                                      const std::string& apellido, const std::string& telefono,
@@ -407,7 +407,7 @@ void ClinicaServicio::reactivarPaciente(int id) {
 }
 
 Paciente* ClinicaServicio::buscarPacientePorId(int id) {
-    // Reutilizamos la funcion template generica buscarElementoPorId
+    // Usamos la misma funcion template para buscar pacientes por ID
     return buscarElementoPorId(pacientes, id);
 }
 
@@ -422,7 +422,7 @@ const std::vector<Paciente>& ClinicaServicio::getPacientes() const {
     return pacientes;
 }
 
-// ================= GESTION DE TURNOS =================
+// Parte de turnos
 
 int ClinicaServicio::asignarTurno(int idMedico, int idPaciente, const std::string& fecha,
                                  const std::string& hora, const std::string& motivo) {
@@ -632,7 +632,7 @@ void ClinicaServicio::imprimirTicket(int idTurno) {
     generarComprobanteTurno(*t, *m, *p);
 }
 
-// ================= REPORTES Y ESTADISTICAS =================
+// Parte de reportes y estadisticas
 
 std::vector<Turno> ClinicaServicio::filtrarTurnosPorFecha(const std::string& fecha) const {
     std::vector<Turno> lista;

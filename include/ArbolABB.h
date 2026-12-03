@@ -7,8 +7,8 @@
 #include <string>
 #include "Colores.h"
 
-// Estructura nodo para el Arbol Binario de Busqueda (ABB)
-// Aplicamos Templates para que pueda almacenar cualquier tipo de dato
+// Nodo del arbol binario de busqueda
+// Usamos template para poder guardar cualquier tipo de objeto adentro
 template <typename T>
 struct NodoABB {
     T dato;
@@ -18,14 +18,14 @@ struct NodoABB {
     NodoABB(const T& valor) : dato(valor), izq(nullptr), der(nullptr) {}
 };
 
-// Clase Template ArbolABB implementada desde cero (Estructura de datos propia + Recursion)
+// Arbol binario de busqueda hecho con punteros y recursion
 template <typename T>
 class ArbolABB {
 private:
     NodoABB<T>* raiz;
     int cantidadElementos;
 
-    // Insercion recursiva respetando la propiedad del ABB: menores a la izquierda, mayores a la derecha
+    // Mete un elemento nuevo: si es menor va a la izquierda, si no a la derecha
     void insertarRec(NodoABB<T>*& nodo, const T& valor) {
         if (nodo == nullptr) {
             nodo = new NodoABB<T>(valor);
@@ -40,8 +40,7 @@ private:
         }
     }
 
-    // Recorrido Inorden recursivo: Subarbol Izquierdo -> Raiz -> Subarbol Derecho
-    // Devuelve los elementos ordenados cronologicamente segun operator<
+    // Recorre izquierda, raiz y derecha para sacar todo ordenado por fecha
     void inordenRec(NodoABB<T>* nodo, std::vector<T>& resultado) const {
         if (nodo != nullptr) {
             inordenRec(nodo->izq, resultado);
@@ -50,7 +49,7 @@ private:
         }
     }
 
-    // Busqueda recursiva por valor / coincidencia (usa operator==)
+    // Busca un elemento de forma recursiva bajando por el arbol
     NodoABB<T>* buscarRec(NodoABB<T>* nodo, const T& valor) const {
         if (nodo == nullptr) {
             return nullptr;
@@ -65,7 +64,7 @@ private:
         }
     }
 
-    // Destruccion recursiva en postorden para liberar la memoria dinamica
+    // Borra primero los hijos y despues el nodo para no dejar memoria colgada
     void destruirRec(NodoABB<T>* nodo) {
         if (nodo != nullptr) {
             destruirRec(nodo->izq);
@@ -74,10 +73,10 @@ private:
         }
     }
 
-    // Recorrido Preorden recursivo para persistir la forma exacta de la estructura
+    // Guarda el arbol en un archivo anotando "#" donde no hay hijo
     void preordenGuardarRec(NodoABB<T>* nodo, std::ofstream& arch) const {
         if (nodo == nullptr) {
-            arch << "#\n"; // Indicador de rama nula para preservar la topologia
+            arch << "#\n"; // marca que esta rama esta vacia
             return;
         }
         arch << nodo->dato.toLineaArchivo() << "\n";
@@ -85,7 +84,7 @@ private:
         preordenGuardarRec(nodo->der, arch);
     }
 
-    // Reconstruccion recursiva del arbol desde el archivo persistido
+    // Vuelve a armar el arbol leyendo el archivo que guardamos antes
     void preordenCargarRec(NodoABB<T>*& nodo, std::ifstream& arch) {
         std::string linea;
         if (!std::getline(arch, linea)) {
@@ -106,7 +105,7 @@ private:
         preordenCargarRec(nodo->der, arch);
     }
 
-    // Visualizacion recursiva con conectores Unicode y colores por estado
+    // Dibuja el arbol acostado en la consola para que se vean las ramas
     void mostrarGraficoRec(NodoABB<T>* nodo, const std::string& prefijo, bool esIzquierdo, bool esRaiz) const {
         if (nodo == nullptr) return;
 
@@ -134,7 +133,7 @@ private:
         }
     }
 
-    // Calculo recursivo de la altura / profundidad maxima del arbol
+    // Cuenta cuantos niveles tiene el arbol usando recursion
     int calcularAlturaRec(NodoABB<T>* nodo) const {
         if (nodo == nullptr) return 0;
         int hIzq = calcularAlturaRec(nodo->izq);
@@ -189,7 +188,7 @@ public:
         return raiz == nullptr;
     }
 
-    // Metodo opcional cumplido: Visualizacion jerarquica del arbol
+    // Muestra el dibujo del arbol en pantalla
     void imprimirGrafico() const {
         if (raiz == nullptr) {
             std::cout << "  " << Colores::GRIS << "(El arbol binario de turnos se encuentra vacio)\n" << Colores::RESET;
@@ -198,7 +197,7 @@ public:
         mostrarGraficoRec(raiz, "", false, true);
     }
 
-    // Metodo opcional cumplido: Persistencia directa de la estructura de datos
+    // Guarda y carga el arbol en un archivo
     void guardarEstructura(const std::string& ruta) const {
         std::ofstream arch(ruta, std::ios::out | std::ios::trunc);
         if (arch.is_open()) {

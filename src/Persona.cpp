@@ -1,6 +1,6 @@
 #include "../include/Persona.h"
 
-// Inicializacion de la variable estatica en tiempo de compilacion
+// Arrancamos el contador estatico de personas en 0
 int Persona::totalPersonas = 0;
 
 Persona::Persona() 
@@ -14,8 +14,7 @@ Persona::Persona(int id, const std::string& dni, const std::string& nombre,
     totalPersonas++;
 }
 
-// Constructor de copia: fundamental para mantener la cuenta estatica exacta
-// cuando se insertan objetos en std::vector
+// Constructor de copia: suma 1 al contador cuando el vector copia una persona
 Persona::Persona(const Persona& otra)
     : id(otra.id), dni(otra.dni), nombre(otra.nombre), 
       apellido(otra.apellido), telefono(otra.telefono), activo(otra.activo) {

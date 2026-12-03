@@ -3,11 +3,11 @@
 
 int main() {
     try {
-        // Punto de entrada principal del sistema de turnos
+        // Arranca el programa creando la pantalla principal
         InterfazUI aplicacion;
         aplicacion.ejecutar();
     } catch (const std::exception& e) {
-        // Red de seguridad final para atrapar cualquier excepcion no controlada
+        // Si se escapa algun error raro lo agarramos aca para que no se cierre de golpe
         std::cerr << "\n[ERROR CRITICO NO CONTROLADO] " << e.what() << std::endl;
         return 1;
     } catch (...) {

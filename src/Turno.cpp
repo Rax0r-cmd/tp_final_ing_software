@@ -38,7 +38,7 @@ void Turno::setMotivo(const std::string& nuevoMotivo) { motivo = nuevoMotivo; }
 std::string Turno::getEstado() const { return estado; }
 void Turno::setEstado(const std::string& nuevoEstado) { estado = nuevoEstado; }
 
-// Convierte la fecha DD/MM/AAAA y hora HH:MM a una clave comparable "AAAAMMDD_HHMM_ID"
+// Da vuelta la fecha a AAAAMMDD y le pega la hora para poder ordenar turnos de menor a mayor
 std::string Turno::getClaveCronologica() const {
     if (fecha.length() >= 10 && hora.length() >= 5) {
         std::string dia = fecha.substr(0, 2);
@@ -51,7 +51,7 @@ std::string Turno::getClaveCronologica() const {
     return fecha + "_" + hora + "_" + std::to_string(idTurno);
 }
 
-// Sobrecarga del operador == para detectar solapamiento de horario o coincidencia de turno
+// Operador == para ver si dos turnos son el mismo o se pisan con el mismo medico y horario
 bool Turno::operator==(const Turno& otro) const {
     if (this->idTurno != 0 && otro.idTurno != 0 && this->idTurno == otro.idTurno) {
         return true;
@@ -65,12 +65,12 @@ bool Turno::operator==(const Turno& otro) const {
     return false;
 }
 
-// Sobrecarga del operador < para permitir ordenar cronologicamente en el ABB
+// Operador < para que el arbol sepa si un turno va antes o despues que otro
 bool Turno::operator<(const Turno& otro) const {
     return this->getClaveCronologica() < otro.getClaveCronologica();
 }
 
-// Sobrecarga de << para imprimir una linea resumen del turno
+// Operador << para poder imprimir un turno rapido con cout
 std::ostream& operator<<(std::ostream& os, const Turno& t) {
     os << "[Turno #" << t.idTurno << "] "
        << t.fecha << " " << t.hora << " hs"
@@ -81,8 +81,7 @@ std::ostream& operator<<(std::ostream& os, const Turno& t) {
     return os;
 }
 
-// Funcion friend: accede a los miembros privados de las tres clases colaboradoras
-// para emitir un comprobante clinico profesional sin exponer datos con getters extra.
+// Funcion amiga: arma el comprobante leyendo directo los datos privados del turno, medico y paciente
 void generarComprobanteTurno(const Turno& t, const Medico& m, const Paciente& p) {
     using namespace Colores;
     const size_t W = 68;
@@ -136,7 +135,7 @@ void generarComprobanteTurno(const Turno& t, const Medico& m, const Paciente& p)
 }
 
 std::string Turno::toLineaArchivo() const {
-    // idTurno|idMedico|idPaciente|fecha|hora|motivo|estado
+    // Separa los campos del turno con '|' para escribirlo en turnos.txt
     std::stringstream ss;
     ss << idTurno << "|" << idMedico << "|" << idPaciente << "|"
        << fecha << "|" << hora << "|" << motivo << "|" << estado;

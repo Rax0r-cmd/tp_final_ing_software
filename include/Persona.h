@@ -4,8 +4,7 @@
 #include <string>
 #include <iostream>
 
-// Clase base abstracta. Aplicamos abstraccion para modelar los atributos
-// y comportamientos comunes entre medicos y pacientes sin repetir codigo.
+// Clase base abstracta para no repetir los datos que comparten medicos y pacientes
 class Persona {
 protected:
     int id;
@@ -13,9 +12,9 @@ protected:
     std::string nombre;
     std::string apellido;
     std::string telefono;
-    bool activo; // Para la baja logica
+    bool activo; // true si esta activo, false si se le dio de baja
 
-    // Atributo estatico para llevar la cuenta global de personas cargadas en memoria (visto en tema Estaticos)
+    // Variable static para contar cuantas personas hay creadas en memoria
     static int totalPersonas;
 
 public:
@@ -26,11 +25,11 @@ public:
     Persona& operator=(const Persona& otra);
     virtual ~Persona();
 
-    // Metodo virtual puro: convierte a Persona en clase abstracta.
-    // Obliga a que cada subclase defina como mostrar su propia informacion.
+    // Metodo virtual puro: hace que Persona sea abstracta
+    // Asi obligamos a que Medico y Paciente armen su propia forma de mostrarse
     virtual void mostrarDatos() const = 0;
 
-    // Getters y Setters
+    // Getters y setters basicos
     int getId() const;
     void setId(int nuevoId);
 
@@ -49,7 +48,7 @@ public:
     bool isActivo() const;
     void setActivo(bool estado);
 
-    // Metodo estatico para consultar el contador
+    // Devuelve el contador estatico de personas
     static int getTotalPersonas();
 };
 

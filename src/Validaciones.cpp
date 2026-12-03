@@ -19,18 +19,18 @@
 
 namespace Validaciones {
 
-// Estructura simple para devolver el texto ingresado y si el usuario presiono ESC
+// Struct chiquito para devolver lo que escribio y si toco ESC
 struct CapturaConsola {
     std::string texto;
     bool canceladoEsc;
 };
 
-// Verifica si un caracter ASCII es una letra (A-Z o a-z)
+// Se fija si el caracter es una letra comun (A-Z o a-z)
 static bool esLetraAscii(char c) {
     return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
 }
 
-// Verifica si todos los caracteres de una cadena son iguales (ej: "00000000", "aaaa")
+// Se fija si son todos caracteres iguales, por ejemplo "00000000" o "aaaa"
 static bool sonTodosIguales(const std::string& texto) {
     if (texto.length() < 2) return false;
     for (size_t i = 1; i < texto.length(); ++i) {
@@ -39,7 +39,7 @@ static bool sonTodosIguales(const std::string& texto) {
     return true;
 }
 
-// Verifica si hay 4 o mas caracteres identicos seguidos (evita textos sin sentido como "aaaaa")
+// Se fija si repiten la misma letra 4 veces seguidas para evitar textos sin sentido como "aaaaa"
 static bool tieneRepeticionAbusiva(const std::string& texto) {
     int seguidos = 1;
     for (size_t i = 1; i < texto.length(); ++i) {
@@ -55,13 +55,13 @@ static bool tieneRepeticionAbusiva(const std::string& texto) {
     return false;
 }
 
-// Filtro de lista blanca caracter por caracter (Capa 1: impide escribir teclas invalidas)
+// Revisa tecla por tecla si dejamos escribir ese caracter segun el campo
 static bool esCaracterAutorizado(char c, TipoEntrada tipo, const std::string& actual, bool permitirCancelar) {
     unsigned char uc = static_cast<unsigned char>(c);
-    // Bloquea caracteres de control, simbolos fuera de ASCII estandar y el separador '|'
+    // No deja poner teclas raras ni el '|' porque lo usamos para separar en los txt
     if (uc < 32 || uc > 126 || c == '|') return false;
 
-    // En campos de texto donde se permite cancelar, '0' solo se acepta como unica tecla al inicio
+    // En campos de texto dejamos poner '0' solo si esta vacio para poder cancelar
     bool esCampoTexto = (tipo == TipoEntrada::SOLO_LETRAS || tipo == TipoEntrada::ESPECIALIDAD ||
                          tipo == TipoEntrada::OBRA_SOCIAL || tipo == TipoEntrada::MOTIVO);
     if (permitirCancelar && esCampoTexto) {
@@ -156,12 +156,11 @@ static bool esCaracterAutorizado(char c, TipoEntrada tipo, const std::string& ac
     return false;
 }
 
-// Captura controlada de texto desde la consola.
-// En Windows interactivo usa _getch() y _kbhit() (libreria clasica <conio.h>) para:
-//   1) Bloquear teclas no permitidas antes de que aparezcan en pantalla.
-//   2) Detectar y bloquear Ctrl+V (ASCII 22) y rafagas de pegado/arrastre de archivos o imagenes.
-//   3) Ocultar contrasenas con asteriscos '*'.
-//   4) Permitir cancelar inmediatamente con la tecla ESC (ASCII 27).
+// Lee lo que escribe el usuario tecla por tecla con _getch() para:
+// - frenar letras o simbolos que no van en ese campo
+// - bloquear Ctrl+V y que no peguen archivos o imagenes
+// - tapar la contrasena con '*'
+// - poder cancelar en cualquier momento tocando ESC
 static CapturaConsola leerEntradaControlada(const std::string& mensaje, TipoEntrada tipo,
                                             size_t maxLen, bool permitirCancelar, bool ocultar = false) {
     std::cout << mensaje << std::flush;
@@ -173,19 +172,19 @@ static CapturaConsola leerEntradaControlada(const std::string& mensaje, TipoEntr
         while (true) {
             int tecla = _getch();
 
-            // Teclas especiales extendidas (flechas, F1-F12, Insert, Supr): consumimos el segundo codigo
+            // Si tocan flechas o teclas de funcion las ignoramos
             if (tecla == 0 || tecla == 224) {
                 if (_kbhit()) _getch();
                 continue;
             }
 
-            // Ctrl+C (ASCII 3): permite cerrar el programa si el usuario lo solicita
+            // Si tocan Ctrl+C salimos del programa
             if (tecla == 3) {
                 std::cout << "\n";
                 std::exit(0);
             }
 
-            // Ctrl+V (ASCII 22): bloqueo explicito del pegado desde el portapapeles
+            // Si tocan Ctrl+V (codigo 22) lo bloqueamos para que no peguen cosas
             if (tecla == 22) {
                 while (_kbhit()) _getch();
                 std::cout << "\n  " << Colores::AMARILLO
@@ -195,7 +194,7 @@ static CapturaConsola leerEntradaControlada(const std::string& mensaje, TipoEntr
                 continue;
             }
 
-            // Tecla ESC (ASCII 27): volver atras / cancelar
+            // Si tocan ESC (codigo 27) cancela y vuelve atras
             if (tecla == 27) {
                 if (permitirCancelar) {
                     std::cout << " " << Colores::GRIS << "[ESC - Cancelado]" << Colores::RESET << "\n";
@@ -204,13 +203,13 @@ static CapturaConsola leerEntradaControlada(const std::string& mensaje, TipoEntr
                 continue;
             }
 
-            // Tecla Enter (ASCII 13)
+            // Enter (codigo 13) termina de escribir
             if (tecla == 13) {
                 std::cout << "\n";
                 return { buffer, false };
             }
 
-            // Tecla Backspace (ASCII 8)
+            // Backspace (codigo 8) borra la ultima letra
             if (tecla == 8) {
                 if (!buffer.empty()) {
                     buffer.pop_back();
@@ -219,8 +218,7 @@ static CapturaConsola leerEntradaControlada(const std::string& mensaje, TipoEntr
                 continue;
             }
 
-            // Deteccion de pegado con click derecho o arrastre de imagenes/archivos:
-            // Si llegan varios caracteres simultaneos en el buffer del teclado, se descartan.
+            // Si entran muchas letras juntas de golpe es porque pegaron o arrastraron un archivo, lo vaciamos
             if (_kbhit()) {
                 int acumulados = 0;
                 while (_kbhit()) {
@@ -236,19 +234,19 @@ static CapturaConsola leerEntradaControlada(const std::string& mensaje, TipoEntr
                 }
             }
 
-            // Limite de longitud maxima del campo
+            // No dejamos escribir mas del largo maximo
             if (buffer.length() >= maxLen) {
                 continue;
             }
 
             char ch = static_cast<char>(tecla);
 
-            // Auto-mayuscula para matriculas
+            // Pasamos la matricula a mayuscula sola
             if (tipo == TipoEntrada::MATRICULA && ch >= 'a' && ch <= 'z') {
                 ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
             }
 
-            // Verificacion caracter por caracter segun el tipo de campo
+            // Si la tecla no corresponde a este campo la ignoramos
             if (!esCaracterAutorizado(ch, tipo, buffer, permitirCancelar)) {
                 continue;
             }
@@ -259,7 +257,7 @@ static CapturaConsola leerEntradaControlada(const std::string& mensaje, TipoEntr
     }
 #endif
 
-    // Lectura estandar cuando la entrada viene redirigida (ej: pruebas por consola)
+    // Si corremos pruebas pasando el texto por consola usamos getline comun
     std::string linea;
     if (!std::getline(std::cin, linea)) {
         throw DatoInvalidoException("Fin inesperado de la entrada de datos.");
@@ -273,9 +271,7 @@ static CapturaConsola leerEntradaControlada(const std::string& mensaje, TipoEntr
     return { linea, false };
 }
 
-// ============================================================================
-// UTILIDADES DE NORMALIZACION Y FECHA/HORA
-// ============================================================================
+// Funciones auxiliares para acomodar texto y sacar la fecha/hora de hoy
 
 std::string normalizarEspacios(const std::string& texto) {
     size_t inicio = texto.find_first_not_of(" \t\r\n");
@@ -345,9 +341,7 @@ std::string obtenerHoraActualStr() {
     return oss.str();
 }
 
-// ============================================================================
-// VALIDADORES SEMANTICOS PUROS (CAPA 2)
-// ============================================================================
+// Funciones que chequean si cada dato es valido antes de guardarlo
 
 bool esBisiesto(int anio) {
     return (anio % 4 == 0 && anio % 100 != 0) || (anio % 400 == 0);
@@ -406,7 +400,7 @@ bool esNombreValido(const std::string& texto) {
                 return false;
             }
         } else {
-            return false; // Rechaza numeros y simbolos
+            return false; // aca no van numeros ni simbolos
         }
     }
     return (letras >= 2);
@@ -628,9 +622,7 @@ bool esContrasenaValida(const std::string& texto) {
     return true;
 }
 
-// ============================================================================
-// LECTORES INTERACTIVOS DE ALTO NIVEL
-// ============================================================================
+// Funciones que piden cada dato en pantalla hasta que este bien escrito
 
 int leerEntero(const std::string& mensaje, int min, int max, bool permitirEscComoCero) {
     bool escHabilitado = (permitirEscComoCero && min == 0);

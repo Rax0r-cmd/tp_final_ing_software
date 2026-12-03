@@ -6,8 +6,7 @@
 #include <fstream>
 #include "Excepciones.h"
 
-// Template de funcion reutilizable (tema 16 - Templates):
-// Busca cualquier entidad por ID dentro de un vector y devuelve un puntero al objeto o nullptr.
+// Funcion template para buscar por ID en cualquier vector (medicos, pacientes o usuarios)
 template <typename T>
 T* buscarElementoPorId(std::vector<T>& lista, int idBuscado) {
     for (size_t i = 0; i < lista.size(); ++i) {
@@ -18,12 +17,11 @@ T* buscarElementoPorId(std::vector<T>& lista, int idBuscado) {
     return nullptr;
 }
 
-// Template de clase reutilizable (tema 17 - Templates de clases):
-// Persiste cualquier entidad que implemente toLineaArchivo() y fromLineaArchivo().
+// Clase template para guardar y leer cualquier lista en un archivo de texto sin repetir codigo
 template <typename T>
 class GestorArchivos {
 public:
-    // Guarda una lista completa en el archivo especificado
+    // Escribe todos los elementos del vector en el archivo
     static void guardar(const std::string& ruta, const std::vector<T>& items) {
         std::ofstream archivo(ruta, std::ios::out | std::ios::trunc);
         if (!archivo.is_open()) {
@@ -37,7 +35,7 @@ public:
         archivo.close();
     }
 
-    // Carga los elementos desde el archivo. Si no existe todavia, intenta crearlo vacio.
+    // Lee el archivo linea por linea y llena el vector. Si el archivo no existe lo crea vacio
     static void cargar(const std::string& ruta, std::vector<T>& items) {
         items.clear();
         std::ifstream archivo(ruta, std::ios::in);

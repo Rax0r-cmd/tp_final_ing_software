@@ -3,15 +3,11 @@
 
 #include <string>
 
-// Modulo de validacion profunda y captura blindada de datos por consola.
-// Implementa doble capa de proteccion:
-//   Capa 1 (Entrada): Filtrado de teclas por tipo de campo, bloqueo de pegado/arrastre
-//                     de archivos o imagenes (Ctrl+V, Shift+Insert, rafagas) y tecla ESC.
-//   Capa 2 (Semantica): Validacion estricta de formato, longitud, rangos, fechas reales,
-//                       patrones de rutas/imagenes y proteccion contra inyeccion de delimitadores.
+// Funciones para pedir datos por teclado y revisar que esten bien escritos
+// Asi evitamos que el programa se rompa si ponen letras en vez de numeros, simbolos raros o pegan cosas
 namespace Validaciones {
 
-    // Enumeracion de perfiles de entrada permitidos por campo
+    // Tipos de campos para saber que teclas dejar pasar en cada uno
     enum class TipoEntrada {
         SOLO_DIGITOS,
         SOLO_LETRAS,
@@ -28,7 +24,7 @@ namespace Validaciones {
         CONFIRMACION
     };
 
-    // Lectores interactivos de alto nivel (con validacion en tiempo real y opcion de cancelar con 0 o ESC)
+    // Funciones que piden cada dato en pantalla (dejan cancelar con 0 o ESC)
     int leerEntero(const std::string& mensaje, int min, int max, bool permitirEscComoCero = true);
     std::string leerNombreOApellido(const std::string& mensaje, bool permitirCancelar = false);
     std::string leerEspecialidad(const std::string& mensaje, bool permitirCancelar = false);
@@ -44,7 +40,7 @@ namespace Validaciones {
     std::string leerContrasena(const std::string& mensaje, bool permitirCancelar = false);
     bool confirmarAccion(const std::string& mensaje);
 
-    // Validadores semanticos puros (Capa 2 - reutilizados por UI y ClinicaServicio)
+    // Funciones que devuelven true o false para chequear si un dato es valido
     bool esCadenaSegura(const std::string& texto, size_t maxLen);
     bool contienePatronImagenORuta(const std::string& texto);
     bool esNombreValido(const std::string& texto);
@@ -62,7 +58,7 @@ namespace Validaciones {
     bool esBisiesto(int anio);
     bool esFechaValida(int dia, int mes, int anio);
 
-    // Utilidades de consola y normalizacion
+    // Ayudas varias para acomodar texto, sacar fecha/hora y limpiar la pantalla
     std::string normalizarEspacios(const std::string& texto);
     std::string aMayusculasAscii(const std::string& texto);
     std::string aMinusculasAscii(const std::string& texto);

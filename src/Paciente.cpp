@@ -56,7 +56,7 @@ void Paciente::setNumeroAfiliado(const std::string& nuevoNro) {
 }
 
 std::string Paciente::toLineaArchivo() const {
-    // Formato CSV delimitado por pipes: id|dni|nombre|apellido|telefono|obraSocial|numeroAfiliado|activo
+    // Junta los datos del paciente separados por '|' para guardarlo en el archivo
     std::stringstream ss;
     ss << id << "|" << dni << "|" << nombre << "|" << apellido << "|"
        << telefono << "|" << obraSocial << "|" << numeroAfiliado << "|" << (activo ? "1" : "0");

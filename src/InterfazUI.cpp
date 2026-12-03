@@ -30,9 +30,7 @@ InterfazUI::InterfazUI() : sesionActiva(false) {
     activarColoresWindows();
 }
 
-// ============================================================================
-// COMPONENTES VISUALES REUTILIZABLES
-// ============================================================================
+// Dibujos y mensajes que usamos en varias pantallas
 
 void InterfazUI::imprimirBanner(const std::string& titulo) {
     limpiarPantalla();
@@ -81,7 +79,7 @@ void InterfazUI::imprimirPanelIndicadores() {
     int pacActivos = 0;
     for (const auto& p : servicio.getPacientes()) if (p.isActivo()) pacActivos++;
 
-    const size_t CW = 20; // 4 tarjetas * 22 + 3 * 2 = 94 (alineado exacto al panel de 94 cols)
+    const size_t CW = 20; // ancho de cada tarjetita para que coincida con el cuadro de abajo
     std::string sep = "  ";
 
     std::cout << "  "
@@ -153,9 +151,7 @@ void InterfazUI::imprimirBarraProgreso(const std::string& etiqueta, int valor, i
               << GRIS << "  (" << valor << " turnos)" << RESET << "\n";
 }
 
-// ============================================================================
-// PANTALLA DE CONTROL DE ACCESO (LOGIN)
-// ============================================================================
+// Pantalla de login (pide usuario y contrasena)
 
 bool InterfazUI::vistaLogin() {
     const int MAX_INTENTOS = 3;
@@ -234,9 +230,7 @@ bool InterfazUI::vistaLogin() {
     return false;
 }
 
-// ============================================================================
-// TABLAS UNICODE CON ALINEACION EXACTA
-// ============================================================================
+// Tablas para mostrar medicos, pacientes, turnos y usuarios
 
 void InterfazUI::mostrarTablaMedicos(const std::string& titulo, bool soloActivos) {
     const auto& lista = servicio.getMedicos();
@@ -246,8 +240,7 @@ void InterfazUI::mostrarTablaMedicos(const std::string& titulo, bool soloActivos
         if (!soloActivos || m.isActivo()) visibles++;
     }
 
-    // Anchos de columnas: ID(4) | DNI(10) | Profesional(22) | Matricula(10) | Especialidad(18) | Telefono(12) | Estado(10)
-    // Total interno con separadores " │ " = 4+10+22+10+18+12+10 + 6*3 + 2 = 86 + 20 = 106 -> ajustamos a 96 exactos
+    // Anchos de cada columna de la tabla de medicos
     const size_t cId = 4, cDni = 10, cNom = 22, cMat = 10, cEsp = 17, cTel = 12, cEst = 9;
     std::string bordeSup = "┌" + repetir("─", cId + 2) + "┬" + repetir("─", cDni + 2) + "┬" + repetir("─", cNom + 2)
                          + "┬" + repetir("─", cMat + 2) + "┬" + repetir("─", cEsp + 2) + "┬" + repetir("─", cTel + 2)
@@ -511,9 +504,7 @@ void InterfazUI::mostrarTablaUsuarios() {
     std::cout << "  " << TURQUESA << bordeInf << RESET << "\n";
 }
 
-// ============================================================================
-// MENU PRINCIPAL (CON LOGIN Y REINGRESO POR CIERRE DE SESION)
-// ============================================================================
+// Menu principal del programa
 
 void InterfazUI::ejecutar() {
     bool salirApp = false;
@@ -553,7 +544,7 @@ void InterfazUI::ejecutar() {
                 case 5:
                     menuSeguridad();
                     if (!sesionActiva) {
-                        opcion = -2; // Rompemos el bucle para volver a la pantalla de Login
+                        opcion = -2; // Salimos del menu para volver a pedir usuario y clave
                     }
                     break;
                 case 0:
@@ -566,9 +557,7 @@ void InterfazUI::ejecutar() {
     }
 }
 
-// ============================================================================
-// SEGURIDAD Y GESTION DE SESION
-// ============================================================================
+// Menu de seguridad y cuentas de usuario
 
 void InterfazUI::menuSeguridad() {
     int opc = -1;
@@ -731,9 +720,7 @@ void InterfazUI::vistaCambiarEstadoUsuario() {
     pausar();
 }
 
-// ============================================================================
-// SECCION DE MEDICOS
-// ============================================================================
+// Seccion de medicos
 
 void InterfazUI::menuMedicos() {
     int opc = -1;
@@ -771,7 +758,7 @@ void InterfazUI::vistaAltaMedico() {
     imprimirBanner("ALTA DE NUEVO PROFESIONAL");
     imprimirBarraAtajos("Complete los datos del medico paso a paso  •  [0] o [ESC] para cancelar");
 
-    // 1. Validacion de DNI en tiempo real
+    // Chequeamos el DNI apenas lo escribe para avisarle si ya esta cargado
     std::string dni;
     while (true) {
         dni = leerDNI("  ▸ DNI (7 u 8 digitos sin puntos): ", true);
@@ -800,7 +787,7 @@ void InterfazUI::vistaAltaMedico() {
     std::string telefono = leerTelefono("  ▸ Telefono de contacto (ej: 1144556677): ", true);
     if (telefono == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
-    // 2. Validacion de Matricula en tiempo real
+    // Chequeamos la matricula apenas la escribe para no repetirla
     std::string matricula;
     while (true) {
         matricula = leerMatricula("  ▸ Matricula profesional (ej: MN-45120 o MP-38902): ", true);
@@ -815,7 +802,7 @@ void InterfazUI::vistaAltaMedico() {
         }
     }
 
-    // Mostrar referencia de especialidades ya existentes en la clinica
+    // Mostramos las especialidades que ya estan cargadas para ayudarlo a escribirlas igual
     auto esps = servicio.obtenerEspecialidadesDisponibles();
     if (!esps.empty()) {
         std::cout << "\n  " << GRIS << "Especialidades actuales en la clinica: ";
@@ -1032,9 +1019,7 @@ void InterfazUI::vistaBuscarMedico() {
     pausar();
 }
 
-// ============================================================================
-// SECCION DE PACIENTES
-// ============================================================================
+// Seccion de pacientes
 
 void InterfazUI::menuPacientes() {
     int opc = -1;
@@ -1072,7 +1057,7 @@ void InterfazUI::vistaAltaPaciente() {
     imprimirBanner("ALTA DE NUEVO PACIENTE");
     imprimirBarraAtajos("Complete los datos del paciente paso a paso  •  [0] o [ESC] para cancelar");
 
-    // 1. Validacion de DNI en tiempo real
+    // Chequeamos el DNI apenas lo escribe para avisarle si ya esta cargado
     std::string dni;
     while (true) {
         dni = leerDNI("  ▸ DNI (7 u 8 digitos sin puntos): ", true);
@@ -1308,9 +1293,7 @@ void InterfazUI::vistaBuscarPaciente() {
     pausar();
 }
 
-// ============================================================================
-// SECCION DE TURNOS (CON FLUJO GUIADO POR ESPECIALIDAD MEDICA)
-// ============================================================================
+// Seccion de turnos
 
 void InterfazUI::menuTurnos() {
     int opc = -1;
@@ -1351,7 +1334,7 @@ void InterfazUI::menuTurnos() {
 void InterfazUI::vistaAsignarTurno() {
     imprimirBanner("ASIGNACION DE NUEVO TURNO");
 
-    // Verificacion previa de disponibilidad basica
+    // Antes de arrancar chequeamos que haya al menos un medico y un paciente activos
     auto especialidades = servicio.obtenerEspecialidadesDisponibles();
     if (especialidades.empty()) {
         imprimirMensajeError("No hay medicos activos con especialidades registradas. De de alta un profesional primero.");
@@ -1367,9 +1350,7 @@ void InterfazUI::vistaAsignarTurno() {
         return;
     }
 
-    // ------------------------------------------------------------------------
-    // PASO 1 DE 5: SELECCION DE PACIENTE
-    // ------------------------------------------------------------------------
+    // Paso 1: elegir el paciente
     std::cout << "  " << BG_HEADER << " PASO 1/5 " << RESET << " " << BLANCO << NEGRITA
               << "Seleccione el paciente que solicita la consulta" << RESET << "\n\n";
     mostrarTablaPacientes("PACIENTES ACTIVOS HABILITADOS", true);
@@ -1396,9 +1377,7 @@ void InterfazUI::vistaAsignarTurno() {
         }
     }
 
-    // ------------------------------------------------------------------------
-    // PASO 2 DE 5: SELECCION DE ESPECIALIDAD MEDICA
-    // ------------------------------------------------------------------------
+    // Paso 2: elegir la especialidad medica
     imprimirBanner("ASIGNACION DE NUEVO TURNO");
     std::cout << "  " << VERDE << "[✓] Paciente: " << BLANCO << pac->getApellido() << ", " << pac->getNombre()
               << GRIS << "  (DNI " << pac->getDni() << " • " << pac->getObraSocial() << ")" << RESET << "\n\n";
@@ -1432,9 +1411,7 @@ void InterfazUI::vistaAsignarTurno() {
 
     std::string especialidadElegida = (opcEsp == opcionVerTodos) ? "" : especialidades[static_cast<size_t>(opcEsp - 1)];
 
-    // ------------------------------------------------------------------------
-    // PASO 3 DE 5: SELECCION DE PROFESIONAL DE LA ESPECIALIDAD ELEGIDA
-    // ------------------------------------------------------------------------
+    // Paso 3: elegir un medico de esa especialidad
     imprimirBanner("ASIGNACION DE NUEVO TURNO");
     std::cout << "  " << VERDE << "[✓] Paciente     : " << BLANCO << pac->getApellido() << ", " << pac->getNombre() << RESET << "\n";
     std::cout << "  " << VERDE << "[✓] Especialidad : " << AZUL << NEGRITA
@@ -1470,9 +1447,7 @@ void InterfazUI::vistaAsignarTurno() {
         }
     }
 
-    // ------------------------------------------------------------------------
-    // PASO 4 DE 5: FECHA Y HORARIO CON CONTROL DE COLISIONES EN TIEMPO REAL
-    // ------------------------------------------------------------------------
+    // Paso 4: elegir fecha y hora chequeando que no este ocupado
     imprimirBanner("ASIGNACION DE NUEVO TURNO");
     std::cout << "  " << VERDE << "[✓] Paciente     : " << BLANCO << pac->getApellido() << ", " << pac->getNombre() << RESET << "\n";
     std::cout << "  " << VERDE << "[✓] Especialidad : " << AZUL << NEGRITA << med->getEspecialidad() << RESET << "\n";
@@ -1510,9 +1485,7 @@ void InterfazUI::vistaAsignarTurno() {
         }
     }
 
-    // ------------------------------------------------------------------------
-    // PASO 5 DE 5: MOTIVO DE CONSULTA Y RESUMEN DE CONFIRMACION
-    // ------------------------------------------------------------------------
+    // Paso 5: motivo de la consulta y confirmacion final
     std::cout << "\n  " << BG_HEADER << " PASO 5/5 " << RESET << " " << BLANCO << NEGRITA
               << "Ingrese el motivo de la consulta y confirme" << RESET << "\n\n";
 
@@ -1523,7 +1496,7 @@ void InterfazUI::vistaAsignarTurno() {
         return;
     }
 
-    // Tarjeta de resumen previo a guardar
+    // Muestra el resumen antes de guardar el turno
     std::cout << "\n  " << CIAN << "┌" << repetir("─", ANCHO_PANEL) << "┐" << RESET << "\n";
     imprimirLineaCaja(AMARILLO + NEGRITA + "RESUMEN DEL TURNO A CONFIRMAR" + RESET, CIAN);
     std::cout << "  " << CIAN << "├" << repetir("─", ANCHO_PANEL) << "┤" << RESET << "\n";
@@ -1792,9 +1765,7 @@ void InterfazUI::vistaVisualizarArbol() {
     pausar();
 }
 
-// ============================================================================
-// SECCION DE REPORTES Y ESTADISTICAS
-// ============================================================================
+// Seccion de reportes y estadisticas
 
 void InterfazUI::menuReportes() {
     int opc = -1;

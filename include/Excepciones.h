@@ -4,8 +4,8 @@
 #include <exception>
 #include <string>
 
-// Clase base para las excepciones del sistema.
-// Hereda de std::exception para mantener compatibilidad con el manejo estandar de C++.
+// Clase base para los errores propios del programa
+// Hereda de std::exception para poder atraparlos con try y catch
 class ClinicaException : public std::exception {
 protected:
     std::string mensaje;
@@ -16,42 +16,42 @@ public:
     }
 };
 
-// Se lanza cuando se intenta asignar un turno en un horario ya reservado
+// Error cuando alguien quiere sacar un turno en una fecha y hora que ya esta ocupada
 class TurnoOcupadoException : public ClinicaException {
 public:
     explicit TurnoOcupadoException(const std::string& msg = "El profesional o paciente ya cuenta con un turno asignado en ese horario.")
         : ClinicaException(msg) {}
 };
 
-// Se lanza cuando no existe el medico, paciente, turno o usuario solicitado
+// Error cuando buscamos un medico, paciente, turno o usuario y no existe
 class EntidadNoEncontradaException : public ClinicaException {
 public:
     explicit EntidadNoEncontradaException(const std::string& msg = "La entidad buscada no existe en el sistema.")
         : ClinicaException(msg) {}
 };
 
-// Se lanza cuando el usuario ingresa un dato que no cumple el formato o seguridad esperada
+// Error cuando se ingresa algun dato mal escrito o que no sirve
 class DatoInvalidoException : public ClinicaException {
 public:
     explicit DatoInvalidoException(const std::string& msg = "El dato ingresado es invalido.")
         : ClinicaException(msg) {}
 };
 
-// Se lanza ante problemas de lectura o escritura en disco
+// Error cuando falla abrir, leer o guardar un archivo txt/dat
 class ArchivoException : public ClinicaException {
 public:
     explicit ArchivoException(const std::string& msg = "Ocurrio un error al operar con el archivo de persistencia.")
         : ClinicaException(msg) {}
 };
 
-// Se lanza cuando se viola una regla del negocio (ej: dar turno a alguien dado de baja)
+// Error cuando se rompe alguna regla de la clinica (por ejemplo dar turno a alguien dado de baja)
 class ReglaNegocioException : public ClinicaException {
 public:
     explicit ReglaNegocioException(const std::string& msg = "Operacion rechazada por regla de negocio.")
         : ClinicaException(msg) {}
 };
 
-// Se lanza ante fallos de autenticacion, cuenta inactiva o limite de intentos excedido
+// Error cuando el usuario o la contrasena estan mal o la cuenta esta desactivada
 class AutenticacionException : public ClinicaException {
 public:
     explicit AutenticacionException(const std::string& msg = "Credenciales invalidas o acceso denegado.")

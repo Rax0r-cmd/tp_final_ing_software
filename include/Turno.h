@@ -4,20 +4,20 @@
 #include <string>
 #include <iostream>
 
-// Forward declarations para la funcion amiga
+// Declaramos Medico y Paciente para poder usarlos en la funcion amiga
 class Medico;
 class Paciente;
 
-// Clase Turno: representa la relacion entre un Medico, un Paciente y una Fecha/Hora
+// Clase Turno: une a un medico con un paciente en una fecha y hora
 class Turno {
 private:
     int idTurno;
     int idMedico;
     int idPaciente;
-    std::string fecha;   // Formato DD/MM/AAAA
-    std::string hora;    // Formato HH:MM
+    std::string fecha;   // formato DD/MM/AAAA
+    std::string hora;    // formato HH:MM
     std::string motivo;
-    std::string estado;  // "PENDIENTE", "CANCELADO", "ATENDIDO"
+    std::string estado;  // PENDIENTE, CANCELADO o ATENDIDO
 
 public:
     Turno();
@@ -26,7 +26,7 @@ public:
           const std::string& estado = "PENDIENTE");
     ~Turno();
 
-    // Getters y Setters
+    // Getters y setters
     int getIdTurno() const;
     void setIdTurno(int nuevoId);
 
@@ -48,25 +48,23 @@ public:
     std::string getEstado() const;
     void setEstado(const std::string& nuevoEstado);
 
-    // Metodo helper para obtener clave cronologica YYYYMMDDHHMM para ordenamiento
+    // Arma un texto AAAAMMDD_HHMM para poder comparar fechas facil y ordenarlas
     std::string getClaveCronologica() const;
 
-    // Sobrecarga de operadores (Requisito obligatorio)
-    // 1) operator== : detecta colision de turnos (mismo medico y misma fecha/hora, o mismo id)
+    // Sobrecarga de operadores
+    // == sirve para ver si dos turnos son el mismo o se pisan en el horario
     bool operator==(const Turno& otro) const;
 
-    // 2) operator< : permite ordenar cronologicamente los turnos en el Arbol Binario de Busqueda (ABB)
+    // < sirve para ordenar los turnos por fecha y hora dentro del arbol
     bool operator<(const Turno& otro) const;
 
-    // 3) Sobrecarga del operador de insercion de flujo (cout << turno)
+    // << sirve para imprimir el turno directo con cout
     friend std::ostream& operator<<(std::ostream& os, const Turno& t);
 
-    // Funcion friend justificada: genera un comprobante oficial de turno accediendo
-    // de manera directa a los miembros privados de Turno, Medico y Paciente
-    // sin romper el encapsulamiento para el resto del sistema.
+    // Funcion amiga: puede leer los datos privados de Turno, Medico y Paciente para mostrar el comprobante
     friend void generarComprobanteTurno(const Turno& t, const Medico& m, const Paciente& p);
 
-    // Persistencia
+    // Para guardar y leer el turno desde el archivo txt
     std::string toLineaArchivo() const;
     static Turno fromLineaArchivo(const std::string& linea);
 };

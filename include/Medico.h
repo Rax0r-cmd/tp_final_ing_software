@@ -4,11 +4,11 @@
 #include "Persona.h"
 #include <string>
 
-// Forward declarations
+// Avisamos al compilador que estas clases existen mas adelante
 class Turno;
 class Paciente;
 
-// Entidad Medico: hereda de Persona y le suma sus campos profesionales
+// Clase Medico: hereda de Persona y agrega matricula y especialidad
 class Medico : public Persona {
 private:
     std::string matricula;
@@ -22,7 +22,7 @@ public:
            bool activo = true);
     virtual ~Medico();
 
-    // Sobrescritura polimorfica para imprimir los datos especificos del profesional
+    // Muestra los datos del medico en pantalla
     void mostrarDatos() const override;
 
     std::string getMatricula() const;
@@ -31,10 +31,10 @@ public:
     std::string getEspecialidad() const;
     void setEspecialidad(const std::string& nuevaEsp);
 
-    // Funcion friend que emite el comprobante accediendo a atributos privados
+    // Funcion amiga para poder armar el ticket leyendo los datos privados directamente
     friend void generarComprobanteTurno(const Turno& t, const Medico& m, const Paciente& p);
 
-    // Helpers para convertir de/hacia linea de texto para el archivo
+    // Funciones para guardar y leer el medico desde una linea de texto
     std::string toLineaArchivo() const;
     static Medico fromLineaArchivo(const std::string& linea);
 };

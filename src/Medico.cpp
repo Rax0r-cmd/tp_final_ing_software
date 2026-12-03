@@ -58,7 +58,7 @@ void Medico::setEspecialidad(const std::string& nuevaEsp) {
 }
 
 std::string Medico::toLineaArchivo() const {
-    // Formato CSV delimitado por pipes: id|dni|nombre|apellido|telefono|matricula|especialidad|activo
+    // Junta todos los datos del medico separados por '|' para guardarlo en una linea del txt
     std::stringstream ss;
     ss << id << "|" << dni << "|" << nombre << "|" << apellido << "|"
        << telefono << "|" << matricula << "|" << especialidad << "|" << (activo ? "1" : "0");

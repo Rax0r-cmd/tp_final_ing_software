@@ -31,8 +31,7 @@ void Usuario::setRol(const std::string& nuevoRol) { rol = nuevoRol; }
 bool Usuario::isActivo() const { return activo; }
 void Usuario::setActivo(bool estado) { activo = estado; }
 
-// Algoritmo hash sencillo (metodo DJB2) con texto fijo ("sal") para no guardar
-// la contrasena en texto legible dentro del archivo data/usuarios.txt.
+// Mezcla las letras de la contrasena en un numero hex para no guardarla tal cual en el txt
 std::string Usuario::calcularHash(const std::string& clavePlana) {
     std::string textoConSal = "CLINICA_CENTRAL_2026_" + clavePlana;
     unsigned long hash = 5381;
@@ -52,7 +51,7 @@ bool Usuario::verificarContrasena(const std::string& clavePlana) const {
 }
 
 std::string Usuario::toLineaArchivo() const {
-    // Formato delimitado por '|': id|username|passwordHash|nombreCompleto|rol|activo
+    // Separa los datos del usuario con '|' para guardarlos en usuarios.txt
     std::ostringstream ss;
     ss << id << "|" << username << "|" << passwordHash << "|"
        << nombreCompleto << "|" << rol << "|" << (activo ? "1" : "0");
