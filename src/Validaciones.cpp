@@ -19,11 +19,65 @@
 
 namespace Validaciones {
 
-// Struct chiquito para devolver lo que escribio y si toco ESC
+// Struct chiquito para devolver lo que escribio, si toco ESC y si quedo un aviso arriba
 struct CapturaConsola {
     std::string texto;
     bool canceladoEsc;
+    int lineasExtra;
 };
+
+static bool esConsolaInteractiva() {
+#if defined(_WIN32) || defined(_WIN64)
+    return (_isatty(_fileno(stdin)) != 0 && _isatty(_fileno(stdout)) != 0);
+#else
+    return (isatty(fileno(stdin)) != 0 && isatty(fileno(stdout)) != 0);
+#endif
+}
+
+static int contarSaltosLinea(const std::string& texto) {
+    int n = 0;
+    for (size_t i = 0; i < texto.size(); ++i) {
+        if (texto[i] == '\n') n++;
+    }
+    return n;
+}
+
+// Reemplaza el aviso de pegado en el mismo lugar para que no llene la pantalla de mensajes
+static void mostrarAvisoPegadoEnSitio(const std::string& mensaje, const std::string& textoVisible,
+                                      const std::string& aviso, bool& avisoMostrado) {
+    if (esConsolaInteractiva()) {
+        int subir = contarSaltosLinea(mensaje) + (avisoMostrado ? 1 : 0);
+        if (subir > 0) {
+            std::cout << "\033[" << subir << "A";
+        }
+        std::cout << "\r\033[J";
+    } else {
+        std::cout << "\n";
+    }
+    std::cout << "  " << Colores::AMARILLO << aviso << Colores::RESET << "\n"
+              << mensaje << textoVisible << std::flush;
+    avisoMostrado = true;
+}
+
+// Reemplaza el mensaje de error en el mismo lugar para no tapar ni desplazar las tablas de arriba
+static void mostrarErrorEnSitio(const std::string& prompt, const std::string& mensajeError,
+                                bool& huboError, int lineasExtra) {
+    if (esConsolaInteractiva()) {
+        int subir = contarSaltosLinea(prompt) + 1 + lineasExtra + (huboError ? 1 : 0);
+        std::cout << "\033[" << subir << "A\r\033[J";
+    }
+    std::cout << "  " << Colores::ROJO << mensajeError << Colores::RESET << "\n" << std::flush;
+    huboError = true;
+}
+
+// Borra el cartel de error anterior apenas el usuario ingresa un dato valido
+static void limpiarAvisoAlAceptar(const std::string& prompt, const std::string& valorMostrado,
+                                  bool huboError, int lineasExtra) {
+    if ((huboError || lineasExtra > 0) && esConsolaInteractiva()) {
+        int subir = contarSaltosLinea(prompt) + 1 + lineasExtra + (huboError ? 1 : 0);
+        std::cout << "\033[" << subir << "A\r\033[J" << prompt << valorMostrado << "\n" << std::flush;
+    }
+}
 
 // Se fija si el caracter es una letra comun (A-Z o a-z)
 static bool esLetraAscii(char c) {
@@ -166,6 +220,7 @@ static CapturaConsola leerEntradaControlada(const std::string& mensaje, TipoEntr
 #if defined(_WIN32) || defined(_WIN64)
     if (_isatty(_fileno(stdin)) != 0) {
         std::string buffer = "";
+        bool avisoMostrado = false;
 
         while (true) {
             int tecla = _getch();
@@ -185,10 +240,12 @@ static CapturaConsola leerEntradaControlada(const std::string& mensaje, TipoEntr
             // Si tocan Ctrl+V (codigo 22) lo bloqueamos para que no peguen cosas
             if (tecla == 22) {
                 while (_kbhit()) _getch();
-                std::cout << "\n  " << Colores::AMARILLO
-                          << "[!] Pegado bloqueado por seguridad. Ingrese los datos por teclado."
-                          << Colores::RESET << "\n" << mensaje;
-                std::cout << (ocultar ? std::string(buffer.size(), '*') : buffer) << std::flush;
+                mostrarAvisoPegadoEnSitio(
+                    mensaje,
+                    ocultar ? std::string(buffer.size(), '*') : buffer,
+                    "[!] Pegado bloqueado por seguridad. Ingrese los datos por teclado.",
+                    avisoMostrado
+                );
                 continue;
             }
 
@@ -196,15 +253,25 @@ static CapturaConsola leerEntradaControlada(const std::string& mensaje, TipoEntr
             if (tecla == 27) {
                 if (permitirCancelar) {
                     std::cout << " " << Colores::GRIS << "[ESC - Cancelado]" << Colores::RESET << "\n";
-                    return { "0", true };
+                    return { "0", true, avisoMostrado ? 1 : 0 };
                 }
                 continue;
             }
 
-            // Enter (codigo 13) termina de escribir
+            // Enter (codigo 13) termina de escribir; si hay mas teclas en cola (pegado multilinea o Enter trabado) las vaciamos
             if (tecla == 13) {
+                if (_kbhit()) {
+                    while (_kbhit()) _getch();
+                    mostrarAvisoPegadoEnSitio(
+                        mensaje,
+                        ocultar ? std::string(buffer.size(), '*') : buffer,
+                        "[!] Pegado de varias lineas o rafaga de Enter bloqueado por seguridad.",
+                        avisoMostrado
+                    );
+                    continue;
+                }
                 std::cout << "\n";
-                return { buffer, false };
+                return { buffer, false, avisoMostrado ? 1 : 0 };
             }
 
             // Backspace (codigo 8) borra el ultimo caracter; si justo esta sobre '/' o ':' automatico borra tambien el numero anterior
@@ -235,10 +302,12 @@ static CapturaConsola leerEntradaControlada(const std::string& mensaje, TipoEntr
                     acumulados++;
                 }
                 if (acumulados >= 2) {
-                    std::cout << "\n  " << Colores::AMARILLO
-                              << "[!] Pegado masivo o arrastre de archivos/imagenes bloqueado por seguridad."
-                              << Colores::RESET << "\n" << mensaje;
-                    std::cout << (ocultar ? std::string(buffer.size(), '*') : buffer) << std::flush;
+                    mostrarAvisoPegadoEnSitio(
+                        mensaje,
+                        ocultar ? std::string(buffer.size(), '*') : buffer,
+                        "[!] Pegado masivo o arrastre de archivos/imagenes bloqueado por seguridad.",
+                        avisoMostrado
+                    );
                     continue;
                 }
             }
@@ -288,7 +357,7 @@ static CapturaConsola leerEntradaControlada(const std::string& mensaje, TipoEntr
     if (linea.length() > 256) {
         linea = linea.substr(0, 256);
     }
-    return { linea, false };
+    return { linea, false, 0 };
 }
 
 // Funciones auxiliares para acomodar texto y sacar la fecha/hora de hoy
@@ -675,13 +744,14 @@ bool esContrasenaValida(const std::string& texto) {
 
 int leerEntero(const std::string& mensaje, int min, int max, bool permitirEscComoCero) {
     bool escHabilitado = (permitirEscComoCero && min == 0);
+    bool huboError = false;
     while (true) {
         CapturaConsola cap = leerEntradaControlada(mensaje, TipoEntrada::SOLO_DIGITOS, 9, escHabilitado, false);
         if (cap.canceladoEsc && escHabilitado) return 0;
 
         std::string limpio = normalizarEspacios(cap.texto);
         if (limpio.empty()) {
-            std::cout << "  " << Colores::ROJO << "[✕] Debe ingresar un numero entre " << min << " y " << max << "." << Colores::RESET << "\n";
+            mostrarErrorEnSitio(mensaje, "[✕] Debe ingresar un numero entre " + std::to_string(min) + " y " + std::to_string(max) + ".", huboError, cap.lineasExtra);
             continue;
         }
 
@@ -697,97 +767,134 @@ int leerEntero(const std::string& mensaje, int min, int max, bool permitirEscCom
             try {
                 long long valor = std::stoll(limpio);
                 if (valor >= min && valor <= max) {
+                    limpiarAvisoAlAceptar(mensaje, limpio, huboError, cap.lineasExtra);
                     return static_cast<int>(valor);
                 }
-                std::cout << "  " << Colores::ROJO << "[✕] El valor debe estar entre " << min << " y " << max << "." << Colores::RESET << "\n";
+                mostrarErrorEnSitio(mensaje, "[✕] El valor debe estar entre " + std::to_string(min) + " y " + std::to_string(max) + ".", huboError, cap.lineasExtra);
                 continue;
             } catch (...) {
             }
         }
-        std::cout << "  " << Colores::ROJO << "[✕] Entrada invalida. Ingrese unicamente digitos numericos." << Colores::RESET << "\n";
+        mostrarErrorEnSitio(mensaje, "[✕] Entrada invalida. Ingrese unicamente digitos numericos.", huboError, cap.lineasExtra);
     }
 }
 
 std::string leerNombreOApellido(const std::string& mensaje, bool permitirCancelar) {
+    bool huboError = false;
     while (true) {
         CapturaConsola cap = leerEntradaControlada(mensaje, TipoEntrada::SOLO_LETRAS, 40, permitirCancelar, false);
         std::string limpio = normalizarEspacios(cap.texto);
         if (permitirCancelar && (cap.canceladoEsc || limpio == "0")) return "0";
-        if (esNombreValido(limpio)) return limpio;
+        if (esNombreValido(limpio)) {
+            limpiarAvisoAlAceptar(mensaje, limpio, huboError, cap.lineasExtra);
+            return limpio;
+        }
 
-        std::cout << "  " << Colores::ROJO << "[✕] Dato invalido. Solo se permiten letras (minimo 2, sin numeros ni simbolos)"
-                  << (permitirCancelar ? " o 0/ESC para cancelar" : "") << "." << Colores::RESET << "\n";
+        mostrarErrorEnSitio(mensaje,
+            std::string("[✕] Dato invalido. Solo se permiten letras (minimo 2, sin numeros ni simbolos)") +
+            (permitirCancelar ? " o 0/ESC para cancelar" : "") + ".",
+            huboError, cap.lineasExtra);
     }
 }
 
 std::string leerEspecialidad(const std::string& mensaje, bool permitirCancelar) {
+    bool huboError = false;
     while (true) {
         CapturaConsola cap = leerEntradaControlada(mensaje, TipoEntrada::ESPECIALIDAD, 40, permitirCancelar, false);
         std::string limpio = normalizarEspacios(cap.texto);
         if (permitirCancelar && (cap.canceladoEsc || limpio == "0")) return "0";
-        if (esEspecialidadValida(limpio)) return limpio;
+        if (esEspecialidadValida(limpio)) {
+            limpiarAvisoAlAceptar(mensaje, limpio, huboError, cap.lineasExtra);
+            return limpio;
+        }
 
-        std::cout << "  " << Colores::ROJO << "[✕] Especialidad invalida. Solo texto descriptivo sin numeros ni simbolos (ej: Cardiologia)"
-                  << (permitirCancelar ? " o 0/ESC para cancelar" : "") << "." << Colores::RESET << "\n";
+        mostrarErrorEnSitio(mensaje,
+            std::string("[✕] Especialidad invalida. Solo texto descriptivo sin numeros ni simbolos (ej: Cardiologia)") +
+            (permitirCancelar ? " o 0/ESC para cancelar" : "") + ".",
+            huboError, cap.lineasExtra);
     }
 }
 
 std::string leerObraSocial(const std::string& mensaje, bool permitirCancelar) {
+    bool huboError = false;
     while (true) {
         CapturaConsola cap = leerEntradaControlada(mensaje, TipoEntrada::OBRA_SOCIAL, 35, permitirCancelar, false);
         std::string limpio = normalizarEspacios(cap.texto);
         if (permitirCancelar && (cap.canceladoEsc || limpio == "0")) return "0";
-        if (esObraSocialValida(limpio)) return limpio;
+        if (esObraSocialValida(limpio)) {
+            limpiarAvisoAlAceptar(mensaje, limpio, huboError, cap.lineasExtra);
+            return limpio;
+        }
 
-        std::cout << "  " << Colores::ROJO << "[✕] Obra Social invalida. Debe comenzar con letras (ej: OSDE, PAMI, Particular; sin simbolos)"
-                  << (permitirCancelar ? " o 0/ESC para cancelar" : "") << "." << Colores::RESET << "\n";
+        mostrarErrorEnSitio(mensaje,
+            std::string("[✕] Obra Social invalida. Debe comenzar con letras (ej: OSDE, PAMI, Particular; sin simbolos)") +
+            (permitirCancelar ? " o 0/ESC para cancelar" : "") + ".",
+            huboError, cap.lineasExtra);
     }
 }
 
 std::string leerNumeroAfiliado(const std::string& mensaje, bool permitirCancelar) {
+    bool huboError = false;
     while (true) {
         CapturaConsola cap = leerEntradaControlada(mensaje, TipoEntrada::AFILIADO, 25, permitirCancelar, false);
         std::string limpio = normalizarEspacios(cap.texto);
         if (permitirCancelar && (cap.canceladoEsc || limpio == "0")) return "0";
         if (esNumeroAfiliadoValido(limpio)) {
-            return aMayusculasAscii(limpio);
+            std::string norm = aMayusculasAscii(limpio);
+            limpiarAvisoAlAceptar(mensaje, norm, huboError, cap.lineasExtra);
+            return norm;
         }
 
-        std::cout << "  " << Colores::ROJO << "[✕] Nro de afiliado invalido. Ingrese su credencial (ej: 210-987654-1) o 'S/N'"
-                  << (permitirCancelar ? " (0/ESC cancela)" : "") << "." << Colores::RESET << "\n";
+        mostrarErrorEnSitio(mensaje,
+            std::string("[✕] Nro de afiliado invalido. Ingrese su credencial (ej: 210-987654-1)") +
+            (permitirCancelar ? " (0/ESC cancela)" : "") + ".",
+            huboError, cap.lineasExtra);
     }
 }
 
 std::string leerMotivoConsulta(const std::string& mensaje, bool permitirCancelar) {
+    bool huboError = false;
     while (true) {
         CapturaConsola cap = leerEntradaControlada(mensaje, TipoEntrada::MOTIVO, 80, permitirCancelar, false);
         std::string limpio = normalizarEspacios(cap.texto);
         if (permitirCancelar && (cap.canceladoEsc || limpio == "0")) return "0";
-        if (esMotivoValido(limpio)) return limpio;
+        if (esMotivoValido(limpio)) {
+            limpiarAvisoAlAceptar(mensaje, limpio, huboError, cap.lineasExtra);
+            return limpio;
+        }
 
-        std::cout << "  " << Colores::ROJO << "[✕] Motivo invalido. Describa la consulta con palabras claras (4 a 80 caracteres, sin simbolos)"
-                  << (permitirCancelar ? " o 0/ESC para cancelar" : "") << "." << Colores::RESET << "\n";
+        mostrarErrorEnSitio(mensaje,
+            std::string("[✕] Motivo invalido. Describa la consulta con palabras claras (4 a 80 caracteres, sin simbolos)") +
+            (permitirCancelar ? " o 0/ESC para cancelar" : "") + ".",
+            huboError, cap.lineasExtra);
     }
 }
 
 std::string leerDNI(const std::string& mensaje, bool permitirCancelar) {
+    bool huboError = false;
     while (true) {
         CapturaConsola cap = leerEntradaControlada(mensaje, TipoEntrada::SOLO_DIGITOS, 8, permitirCancelar, false);
         std::string limpio = normalizarEspacios(cap.texto);
         if (permitirCancelar && (cap.canceladoEsc || limpio == "0")) return "0";
-        if (esDniValido(limpio)) return limpio;
+        if (esDniValido(limpio)) {
+            limpiarAvisoAlAceptar(mensaje, limpio, huboError, cap.lineasExtra);
+            return limpio;
+        }
 
-        std::cout << "  " << Colores::ROJO << "[✕] DNI invalido. Debe tener 7 u 8 digitos reales sin puntos (ej: 40123456)"
-                  << (permitirCancelar ? " o 0/ESC para cancelar" : "") << "." << Colores::RESET << "\n";
+        mostrarErrorEnSitio(mensaje,
+            std::string("[✕] DNI invalido. Debe tener 7 u 8 digitos reales sin puntos (ej: 40123456)") +
+            (permitirCancelar ? " o 0/ESC para cancelar" : "") + ".",
+            huboError, cap.lineasExtra);
     }
 }
 
 // Pide la edad solo en digitos y rechaza 0, negativos o valores fuera del rango permitido.
 // Si permitirCancelar es true y tocan ESC, devuelve -1 para cancelar.
 int leerEdad(const std::string& mensaje, int minEdad, int maxEdad, bool permitirCancelar) {
+    std::string prompt = mensaje + " (" + std::to_string(minEdad) + " a " + std::to_string(maxEdad)
+                       + " anos" + (permitirCancelar ? " | ESC cancela" : "") + "): ";
+    bool huboError = false;
     while (true) {
-        std::string prompt = mensaje + " (" + std::to_string(minEdad) + " a " + std::to_string(maxEdad)
-                           + " anos" + (permitirCancelar ? " | ESC cancela" : "") + "): ";
         CapturaConsola cap = leerEntradaControlada(prompt, TipoEntrada::SOLO_DIGITOS, 3, permitirCancelar, false);
         if (permitirCancelar && cap.canceladoEsc) {
             return -1;
@@ -806,56 +913,73 @@ int leerEdad(const std::string& mensaje, int minEdad, int maxEdad, bool permitir
             try {
                 int edad = std::stoi(limpio);
                 if (esEdadValida(edad, minEdad, maxEdad)) {
+                    limpiarAvisoAlAceptar(prompt, limpio, huboError, cap.lineasExtra);
                     return edad;
                 }
                 if (edad == 0) {
-                    std::cout << "  " << Colores::ROJO << "[✕] La edad no puede ser 0. Debe estar entre "
-                              << minEdad << " y " << maxEdad << " anos." << Colores::RESET << "\n";
+                    mostrarErrorEnSitio(prompt,
+                        "[✕] La edad no puede ser 0. Debe estar entre " + std::to_string(minEdad) + " y " + std::to_string(maxEdad) + " anos.",
+                        huboError, cap.lineasExtra);
                 } else {
-                    std::cout << "  " << Colores::ROJO << "[✕] Edad fuera de rango. Debe ser entre "
-                              << minEdad << " y " << maxEdad << " anos." << Colores::RESET << "\n";
+                    mostrarErrorEnSitio(prompt,
+                        "[✕] Edad fuera de rango. Debe ser entre " + std::to_string(minEdad) + " y " + std::to_string(maxEdad) + " anos.",
+                        huboError, cap.lineasExtra);
                 }
                 continue;
             } catch (...) {
             }
         }
-        std::cout << "  " << Colores::ROJO << "[✕] Edad invalida. Ingrese solo numeros entre "
-                  << minEdad << " y " << maxEdad << "." << Colores::RESET << "\n";
+        mostrarErrorEnSitio(prompt,
+            "[✕] Edad invalida. Ingrese solo numeros entre " + std::to_string(minEdad) + " y " + std::to_string(maxEdad) + ".",
+            huboError, cap.lineasExtra);
     }
 }
 
 std::string leerTelefono(const std::string& mensaje, bool permitirCancelar) {
+    bool huboError = false;
     while (true) {
         CapturaConsola cap = leerEntradaControlada(mensaje, TipoEntrada::TELEFONO, 18, permitirCancelar, false);
         std::string limpio = normalizarEspacios(cap.texto);
         if (permitirCancelar && (cap.canceladoEsc || limpio == "0")) return "0";
         std::string digitos;
-        if (esTelefonoValido(limpio, digitos)) return digitos;
+        if (esTelefonoValido(limpio, digitos)) {
+            limpiarAvisoAlAceptar(mensaje, limpio, huboError, cap.lineasExtra);
+            return digitos;
+        }
 
-        std::cout << "  " << Colores::ROJO << "[✕] Telefono invalido. Ingrese entre 8 y 15 digitos validos (ej: 1144556677)"
-                  << (permitirCancelar ? " o 0/ESC para cancelar" : "") << "." << Colores::RESET << "\n";
+        mostrarErrorEnSitio(mensaje,
+            std::string("[✕] Telefono invalido. Ingrese entre 8 y 15 digitos validos (ej: 1144556677)") +
+            (permitirCancelar ? " o 0/ESC para cancelar" : "") + ".",
+            huboError, cap.lineasExtra);
     }
 }
 
 // Muestra "MN-" ya escrito en pantalla para que el usuario solo ingrese el numero de matricula
 std::string leerMatricula(const std::string& mensaje, bool permitirCancelar) {
+    std::string prompt = mensaje + "MN-";
+    bool huboError = false;
     while (true) {
-        std::string prompt = mensaje + "MN-";
         CapturaConsola cap = leerEntradaControlada(prompt, TipoEntrada::SOLO_DIGITOS, 7, permitirCancelar, false);
         std::string limpio = normalizarEspacios(cap.texto);
         if (permitirCancelar && (cap.canceladoEsc || limpio == "0")) return "0";
 
         std::string norm;
-        if (esMatriculaValida(limpio, norm)) return norm;
+        if (esMatriculaValida(limpio, norm)) {
+            limpiarAvisoAlAceptar(prompt, limpio, huboError, cap.lineasExtra);
+            return norm;
+        }
 
-        std::cout << "  " << Colores::ROJO << "[✕] Numero de matricula invalido. Ingrese entre 3 y 7 digitos reales (ej: 45120 -> MN-45120)"
-                  << (permitirCancelar ? " o 0/ESC para cancelar" : "") << "." << Colores::RESET << "\n";
+        mostrarErrorEnSitio(prompt,
+            std::string("[✕] Numero de matricula invalido. Ingrese entre 3 y 7 digitos reales (ej: 45120 -> MN-45120)") +
+            (permitirCancelar ? " o 0/ESC para cancelar" : "") + ".",
+            huboError, cap.lineasExtra);
     }
 }
 
 std::string leerFecha(const std::string& mensaje, bool permitirCancelar) {
+    std::string prompt = mensaje + " (DD/MM/AAAA - las '/' se ponen solas" + (permitirCancelar ? " | 0/ESC cancela" : "") + "): ";
+    bool huboError = false;
     while (true) {
-        std::string prompt = mensaje + " (DD/MM/AAAA - las '/' se ponen solas" + (permitirCancelar ? " | 0/ESC cancela" : "") + "): ";
         CapturaConsola cap = leerEntradaControlada(prompt, TipoEntrada::FECHA, 10, permitirCancelar, false);
         std::string limpio = normalizarEspacios(cap.texto);
         if (permitirCancelar && (cap.canceladoEsc || limpio == "0")) return "0";
@@ -871,16 +995,22 @@ std::string leerFecha(const std::string& mensaje, bool permitirCancelar) {
             }
         }
 
-        if (esFechaCadenaValida(limpio)) return limpio;
+        if (esFechaCadenaValida(limpio)) {
+            limpiarAvisoAlAceptar(prompt, limpio, huboError, cap.lineasExtra);
+            return limpio;
+        }
 
-        std::cout << "  " << Colores::ROJO << "[✕] Fecha invalida o imposible. Use DD/MM/AAAA entre 2024 y 2035 (ej: 15/12/2026)"
-                  << (permitirCancelar ? " o 0/ESC para cancelar" : "") << "." << Colores::RESET << "\n";
+        mostrarErrorEnSitio(prompt,
+            std::string("[✕] Fecha invalida o imposible. Use DD/MM/AAAA entre 2024 y 2035 (ej: 15/12/2026)") +
+            (permitirCancelar ? " o 0/ESC para cancelar" : "") + ".",
+            huboError, cap.lineasExtra);
     }
 }
 
 std::string leerHora(const std::string& mensaje, bool permitirCancelar) {
+    std::string prompt = mensaje + " (HH:MM entre 08:00 y 20:00 - ':' se pone solo" + (permitirCancelar ? " | 0/ESC cancela" : "") + "): ";
+    bool huboError = false;
     while (true) {
-        std::string prompt = mensaje + " (HH:MM entre 08:00 y 20:00 - ':' se pone solo" + (permitirCancelar ? " | 0/ESC cancela" : "") + "): ";
         CapturaConsola cap = leerEntradaControlada(prompt, TipoEntrada::HORA, 5, permitirCancelar, false);
         std::string limpio = normalizarEspacios(cap.texto);
         if (permitirCancelar && (cap.canceladoEsc || limpio == "0")) return "0";
@@ -896,41 +1026,69 @@ std::string leerHora(const std::string& mensaje, bool permitirCancelar) {
             }
         }
 
-        if (esHoraCadenaValida(limpio)) return limpio;
+        if (esHoraCadenaValida(limpio)) {
+            limpiarAvisoAlAceptar(prompt, limpio, huboError, cap.lineasExtra);
+            return limpio;
+        }
 
-        std::cout << "  " << Colores::ROJO << "[✕] Horario invalido. Atencion clinica de 08:00 a 20:00 hs (ej: 09:30)." << Colores::RESET << "\n";
+        mostrarErrorEnSitio(prompt,
+            "[✕] Horario invalido. Atencion clinica de 08:00 a 20:00 hs (ej: 09:30).",
+            huboError, cap.lineasExtra);
     }
 }
 
 std::string leerUsuario(const std::string& mensaje, bool permitirCancelar) {
+    bool huboError = false;
     while (true) {
         CapturaConsola cap = leerEntradaControlada(mensaje, TipoEntrada::USUARIO, 20, permitirCancelar, false);
         std::string limpio = normalizarEspacios(cap.texto);
         if (permitirCancelar && (cap.canceladoEsc || limpio == "0")) return "0";
-        if (esUsuarioValido(limpio)) return aMinusculasAscii(limpio);
+        if (esUsuarioValido(limpio)) {
+            std::string norm = aMinusculasAscii(limpio);
+            limpiarAvisoAlAceptar(mensaje, norm, huboError, cap.lineasExtra);
+            return norm;
+        }
 
-        std::cout << "  " << Colores::ROJO << "[✕] Usuario invalido. Use 3 a 20 caracteres (inicia con letra; solo letras, numeros, '.' o '_')." << Colores::RESET << "\n";
+        mostrarErrorEnSitio(mensaje,
+            "[✕] Usuario invalido. Use 3 a 20 caracteres (inicia con letra; solo letras, numeros, '.' o '_').",
+            huboError, cap.lineasExtra);
     }
 }
 
 std::string leerContrasena(const std::string& mensaje, bool permitirCancelar) {
+    bool huboError = false;
     while (true) {
         CapturaConsola cap = leerEntradaControlada(mensaje, TipoEntrada::PASSWORD, 32, permitirCancelar, true);
         if (permitirCancelar && (cap.canceladoEsc || cap.texto == "0")) return "0";
-        if (esContrasenaValida(cap.texto)) return cap.texto;
+        if (esContrasenaValida(cap.texto)) {
+            limpiarAvisoAlAceptar(mensaje, std::string(cap.texto.size(), '*'), huboError, cap.lineasExtra);
+            return cap.texto;
+        }
 
-        std::cout << "  " << Colores::ROJO << "[✕] Contrasena invalida. Use entre 4 y 32 caracteres sin espacios ni '|'." << Colores::RESET << "\n";
+        mostrarErrorEnSitio(mensaje,
+            "[✕] Contrasena invalida. Use entre 4 y 32 caracteres sin espacios ni '|'.",
+            huboError, cap.lineasExtra);
     }
 }
 
 bool confirmarAccion(const std::string& mensaje) {
+    std::string prompt = mensaje + " (S/N): ";
+    bool huboError = false;
     while (true) {
-        CapturaConsola cap = leerEntradaControlada(mensaje + " (S/N): ", TipoEntrada::CONFIRMACION, 1, true, false);
+        CapturaConsola cap = leerEntradaControlada(prompt, TipoEntrada::CONFIRMACION, 1, true, false);
         if (cap.canceladoEsc) return false;
         std::string limpio = aMayusculasAscii(normalizarEspacios(cap.texto));
-        if (limpio == "S") return true;
-        if (limpio == "N") return false;
-        std::cout << "  " << Colores::ROJO << "[✕] Opcion invalida. Ingrese 'S' para Si o 'N' para No." << Colores::RESET << "\n";
+        if (limpio == "S") {
+            limpiarAvisoAlAceptar(prompt, "S", huboError, cap.lineasExtra);
+            return true;
+        }
+        if (limpio == "N") {
+            limpiarAvisoAlAceptar(prompt, "N", huboError, cap.lineasExtra);
+            return false;
+        }
+        mostrarErrorEnSitio(prompt,
+            "[✕] Opcion invalida. Ingrese 'S' para Si o 'N' para No.",
+            huboError, cap.lineasExtra);
     }
 }
 
