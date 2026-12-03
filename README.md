@@ -66,7 +66,7 @@ Al iniciar el sistema se solicita iniciar sesión (máximo 3 intentos, contrase�
 8. **Templates (de función y de clases):** Función template `buscarElementoPorId<T>()` y clases template `ArbolABB<T>` y `GestorArchivos<T>`.
 9. **Excepciones Propias:** `ClinicaException` (`std::exception`) con subclases `TurnoOcupadoException`, `EntidadNoEncontradaException`, `DatoInvalidoException`, `ArchivoException`, `ReglaNegocioException` y `AutenticacionException`.
 10. **Estructura de Datos Propia:** `ArbolABB<T>` implementado desde cero con nodos, punteros dinámicos y recursión.
-11. **Validación Profunda de Entradas:** Control tecla a tecla con `_getch()` / `_kbhit()`, bloqueo de `Ctrl+V` y pegado/arrastre de imágenes o archivos, atajo `0` / `ESC` para volver atrás, fechas reales (con bisiestos), franja horaria `08:00–20:00` y bloqueo del separador `|`.
+11. **Validación Profunda de Entradas:** Control tecla a tecla con `_getch()` / `_kbhit()`, bloqueo de `Ctrl+V` y pegado/arrastre de imágenes o archivos, atajo `0` / `ESC` para volver atrás, **edades válidas** (`1–105` años en pacientes y `22–90` años en médicos, rechazando `0` o valores imposibles), prefijo **`MN-` automático** en matrícula para ingresar solo números, fechas reales (con bisiestos), franja horaria `08:00–20:00` y bloqueo del separador `|`.
 12. **Organización y Comentarios:** Código modular en `.h` / `.cpp` con comentarios claros y sencillos.
 
 ### B. Opcionales Cumplidos

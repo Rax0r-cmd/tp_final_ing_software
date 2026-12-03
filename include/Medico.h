@@ -16,9 +16,9 @@ private:
 
 public:
     Medico();
-    Medico(int id, const std::string& dni, const std::string& nombre, 
-           const std::string& apellido, const std::string& telefono, 
-           const std::string& matricula, const std::string& especialidad, 
+    Medico(int id, const std::string& dni, const std::string& nombre,
+           const std::string& apellido, int edad, const std::string& telefono,
+           const std::string& matricula, const std::string& especialidad,
            bool activo = true);
     virtual ~Medico();
 

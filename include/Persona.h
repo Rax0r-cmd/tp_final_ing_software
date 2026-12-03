@@ -11,6 +11,7 @@ protected:
     std::string dni;
     std::string nombre;
     std::string apellido;
+    int edad;
     std::string telefono;
     bool activo; // true si esta activo, false si se le dio de baja
 
@@ -19,8 +20,8 @@ protected:
 
 public:
     Persona();
-    Persona(int id, const std::string& dni, const std::string& nombre, 
-            const std::string& apellido, const std::string& telefono, bool activo = true);
+    Persona(int id, const std::string& dni, const std::string& nombre,
+            const std::string& apellido, int edad, const std::string& telefono, bool activo = true);
     Persona(const Persona& otra);
     Persona& operator=(const Persona& otra);
     virtual ~Persona();
@@ -41,6 +42,9 @@ public:
 
     std::string getApellido() const;
     void setApellido(const std::string& nuevoApellido);
+
+    int getEdad() const;
+    void setEdad(int nuevaEdad);
 
     std::string getTelefono() const;
     void setTelefono(const std::string& nuevoTel);

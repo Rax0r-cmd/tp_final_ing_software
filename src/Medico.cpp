@@ -8,10 +8,10 @@ Medico::Medico()
     : Persona(), matricula(""), especialidad("") {}
 
 Medico::Medico(int id, const std::string& dni, const std::string& nombre,
-               const std::string& apellido, const std::string& telefono,
+               const std::string& apellido, int edad, const std::string& telefono,
                const std::string& matricula, const std::string& especialidad,
                bool activo)
-    : Persona(id, dni, nombre, apellido, telefono, activo),
+    : Persona(id, dni, nombre, apellido, edad, telefono, activo),
       matricula(matricula), especialidad(especialidad) {}
 
 Medico::~Medico() {}
@@ -29,7 +29,7 @@ void Medico::mostrarDatos() const {
               << RESET << TURQUESA << " │" << RESET << "\n";
     std::cout << "  " << TURQUESA << "├" << repetir("─", W) << "┤" << RESET << "\n";
     std::cout << "  " << TURQUESA << "│ " << RESET << GRIS << "Profesional  : " << RESET << BLANCO
-              << padDerecha("Dr/a. " + apellido + ", " + nombre, W - 17) << RESET << TURQUESA << " │" << RESET << "\n";
+              << padDerecha("Dr/a. " + apellido + ", " + nombre + " (" + std::to_string(edad) + " anos)", W - 17) << RESET << TURQUESA << " │" << RESET << "\n";
     std::cout << "  " << TURQUESA << "│ " << RESET << GRIS << "DNI          : " << RESET
               << padDerecha(dni + "    |    Matricula: " + matricula, W - 17) << TURQUESA << " │" << RESET << "\n";
     std::cout << "  " << TURQUESA << "│ " << RESET << GRIS << "Especialidad : " << RESET << AZUL
@@ -60,7 +60,7 @@ void Medico::setEspecialidad(const std::string& nuevaEsp) {
 std::string Medico::toLineaArchivo() const {
     // Junta todos los datos del medico separados por '|' para guardarlo en una linea del txt
     std::stringstream ss;
-    ss << id << "|" << dni << "|" << nombre << "|" << apellido << "|"
+    ss << id << "|" << dni << "|" << nombre << "|" << apellido << "|" << edad << "|"
        << telefono << "|" << matricula << "|" << especialidad << "|" << (activo ? "1" : "0");
     return ss.str();
 }
@@ -73,14 +73,20 @@ Medico Medico::fromLineaArchivo(const std::string& linea) {
         if (!item.empty() && item.back() == '\r') item.pop_back();
         campos.push_back(item);
     }
-    if (campos.size() < 8) {
-        return Medico();
-    }
     try {
-        int idLeido = std::stoi(campos[0]);
-        bool act = (campos[7] == "1");
-        return Medico(idLeido, campos[1], campos[2], campos[3], campos[4], campos[5], campos[6], act);
+        if (campos.size() >= 9) {
+            int idLeido = std::stoi(campos[0]);
+            int edadLeida = std::stoi(campos[4]);
+            bool act = (campos[8] == "1");
+            return Medico(idLeido, campos[1], campos[2], campos[3], edadLeida, campos[5], campos[6], campos[7], act);
+        }
+        // Si el archivo era viejo sin columna edad, lo cargamos igual con 35 por defecto
+        if (campos.size() == 8) {
+            int idLeido = std::stoi(campos[0]);
+            bool act = (campos[7] == "1");
+            return Medico(idLeido, campos[1], campos[2], campos[3], 35, campos[4], campos[5], campos[6], act);
+        }
     } catch (...) {
-        return Medico();
     }
+    return Medico();
 }

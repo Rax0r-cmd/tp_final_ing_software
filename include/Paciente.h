@@ -16,9 +16,9 @@ private:
 
 public:
     Paciente();
-    Paciente(int id, const std::string& dni, const std::string& nombre, 
-             const std::string& apellido, const std::string& telefono, 
-             const std::string& obraSocial, const std::string& numeroAfiliado, 
+    Paciente(int id, const std::string& dni, const std::string& nombre,
+             const std::string& apellido, int edad, const std::string& telefono,
+             const std::string& obraSocial, const std::string& numeroAfiliado,
              bool activo = true);
     virtual ~Paciente();
 

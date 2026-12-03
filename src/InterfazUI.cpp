@@ -241,16 +241,16 @@ void InterfazUI::mostrarTablaMedicos(const std::string& titulo, bool soloActivos
     }
 
     // Anchos de cada columna de la tabla de medicos
-    const size_t cId = 4, cDni = 10, cNom = 22, cMat = 10, cEsp = 17, cTel = 12, cEst = 9;
+    const size_t cId = 4, cDni = 10, cNom = 19, cEd = 4, cMat = 10, cEsp = 15, cTel = 11, cEst = 9;
     std::string bordeSup = "┌" + repetir("─", cId + 2) + "┬" + repetir("─", cDni + 2) + "┬" + repetir("─", cNom + 2)
-                         + "┬" + repetir("─", cMat + 2) + "┬" + repetir("─", cEsp + 2) + "┬" + repetir("─", cTel + 2)
-                         + "┬" + repetir("─", cEst + 2) + "┐";
+                         + "┬" + repetir("─", cEd + 2) + "┬" + repetir("─", cMat + 2) + "┬" + repetir("─", cEsp + 2)
+                         + "┬" + repetir("─", cTel + 2) + "┬" + repetir("─", cEst + 2) + "┐";
     std::string bordeMid = "├" + repetir("─", cId + 2) + "┼" + repetir("─", cDni + 2) + "┼" + repetir("─", cNom + 2)
-                         + "┼" + repetir("─", cMat + 2) + "┼" + repetir("─", cEsp + 2) + "┼" + repetir("─", cTel + 2)
-                         + "┼" + repetir("─", cEst + 2) + "┤";
+                         + "┼" + repetir("─", cEd + 2) + "┼" + repetir("─", cMat + 2) + "┼" + repetir("─", cEsp + 2)
+                         + "┼" + repetir("─", cTel + 2) + "┼" + repetir("─", cEst + 2) + "┤";
     std::string bordeInf = "└" + repetir("─", cId + 2) + "┴" + repetir("─", cDni + 2) + "┴" + repetir("─", cNom + 2)
-                         + "┴" + repetir("─", cMat + 2) + "┴" + repetir("─", cEsp + 2) + "┴" + repetir("─", cTel + 2)
-                         + "┴" + repetir("─", cEst + 2) + "┘";
+                         + "┴" + repetir("─", cEd + 2) + "┴" + repetir("─", cMat + 2) + "┴" + repetir("─", cEsp + 2)
+                         + "┴" + repetir("─", cTel + 2) + "┴" + repetir("─", cEst + 2) + "┘";
 
     std::cout << "  " << AMARILLO << NEGRITA << "▸ " << titulo << RESET
               << GRIS << " (" << visibles << " registros)" << RESET << "\n";
@@ -259,6 +259,7 @@ void InterfazUI::mostrarTablaMedicos(const std::string& titulo, bool soloActivos
     std::cout << "  " << TURQUESA << "│ " << RESET << BLANCO << padDerecha("ID", cId)
               << TURQUESA << " │ " << RESET << BLANCO << padDerecha("DNI", cDni)
               << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Apellido y Nombre", cNom)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Edad", cEd)
               << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Matricula", cMat)
               << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Especialidad", cEsp)
               << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Telefono", cTel)
@@ -267,7 +268,7 @@ void InterfazUI::mostrarTablaMedicos(const std::string& titulo, bool soloActivos
     std::cout << "  " << TURQUESA << bordeMid << RESET << "\n";
 
     if (visibles == 0) {
-        size_t innerTotal = cId + cDni + cNom + cMat + cEsp + cTel + cEst + 6 * 3;
+        size_t innerTotal = cId + cDni + cNom + cEd + cMat + cEsp + cTel + cEst + 7 * 3;
         std::cout << "  " << TURQUESA << "│ " << RESET << GRIS
                   << padCentrar("(No hay profesionales registrados para mostrar)", innerTotal)
                   << RESET << TURQUESA << " │" << RESET << "\n";
@@ -283,6 +284,7 @@ void InterfazUI::mostrarTablaMedicos(const std::string& titulo, bool soloActivos
         std::cout << "  " << TURQUESA << "│ " << RESET << AMARILLO << padDerecha(std::to_string(m.getId()), cId) << RESET
                   << TURQUESA << " │ " << RESET << padDerecha(m.getDni(), cDni)
                   << TURQUESA << " │ " << RESET << BLANCO << padDerecha(nombreCompleto, cNom) << RESET
+                  << TURQUESA << " │ " << RESET << padDerecha(std::to_string(m.getEdad()), cEd)
                   << TURQUESA << " │ " << RESET << padDerecha(m.getMatricula(), cMat)
                   << TURQUESA << " │ " << RESET << AZUL << padDerecha(m.getEspecialidad(), cEsp) << RESET
                   << TURQUESA << " │ " << RESET << padDerecha(m.getTelefono(), cTel)
@@ -298,16 +300,16 @@ void InterfazUI::mostrarTablaMedicosFiltrada(const std::string& especialidad) {
         ? "TODOS LOS MEDICOS ACTIVOS DISPONIBLES"
         : ("PROFESIONALES DISPONIBLES EN " + aMayusculasAscii(especialidad));
 
-    const size_t cId = 4, cDni = 10, cNom = 22, cMat = 10, cEsp = 17, cTel = 12, cEst = 9;
+    const size_t cId = 4, cDni = 10, cNom = 19, cEd = 4, cMat = 10, cEsp = 15, cTel = 11, cEst = 9;
     std::string bordeSup = "┌" + repetir("─", cId + 2) + "┬" + repetir("─", cDni + 2) + "┬" + repetir("─", cNom + 2)
-                         + "┬" + repetir("─", cMat + 2) + "┬" + repetir("─", cEsp + 2) + "┬" + repetir("─", cTel + 2)
-                         + "┬" + repetir("─", cEst + 2) + "┐";
+                         + "┬" + repetir("─", cEd + 2) + "┬" + repetir("─", cMat + 2) + "┬" + repetir("─", cEsp + 2)
+                         + "┬" + repetir("─", cTel + 2) + "┬" + repetir("─", cEst + 2) + "┐";
     std::string bordeMid = "├" + repetir("─", cId + 2) + "┼" + repetir("─", cDni + 2) + "┼" + repetir("─", cNom + 2)
-                         + "┼" + repetir("─", cMat + 2) + "┼" + repetir("─", cEsp + 2) + "┼" + repetir("─", cTel + 2)
-                         + "┼" + repetir("─", cEst + 2) + "┤";
+                         + "┼" + repetir("─", cEd + 2) + "┼" + repetir("─", cMat + 2) + "┼" + repetir("─", cEsp + 2)
+                         + "┼" + repetir("─", cTel + 2) + "┼" + repetir("─", cEst + 2) + "┤";
     std::string bordeInf = "└" + repetir("─", cId + 2) + "┴" + repetir("─", cDni + 2) + "┴" + repetir("─", cNom + 2)
-                         + "┴" + repetir("─", cMat + 2) + "┴" + repetir("─", cEsp + 2) + "┴" + repetir("─", cTel + 2)
-                         + "┴" + repetir("─", cEst + 2) + "┘";
+                         + "┴" + repetir("─", cEd + 2) + "┴" + repetir("─", cMat + 2) + "┴" + repetir("─", cEsp + 2)
+                         + "┴" + repetir("─", cTel + 2) + "┴" + repetir("─", cEst + 2) + "┘";
 
     std::cout << "  " << AMARILLO << NEGRITA << "▸ " << titulo << RESET
               << GRIS << " (" << lista.size() << " disponibles)" << RESET << "\n";
@@ -316,6 +318,7 @@ void InterfazUI::mostrarTablaMedicosFiltrada(const std::string& especialidad) {
     std::cout << "  " << TURQUESA << "│ " << RESET << BLANCO << padDerecha("ID", cId)
               << TURQUESA << " │ " << RESET << BLANCO << padDerecha("DNI", cDni)
               << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Apellido y Nombre", cNom)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Edad", cEd)
               << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Matricula", cMat)
               << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Especialidad", cEsp)
               << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Telefono", cTel)
@@ -324,7 +327,7 @@ void InterfazUI::mostrarTablaMedicosFiltrada(const std::string& especialidad) {
     std::cout << "  " << TURQUESA << bordeMid << RESET << "\n";
 
     if (lista.empty()) {
-        size_t innerTotal = cId + cDni + cNom + cMat + cEsp + cTel + cEst + 6 * 3;
+        size_t innerTotal = cId + cDni + cNom + cEd + cMat + cEsp + cTel + cEst + 7 * 3;
         std::cout << "  " << TURQUESA << "│ " << RESET << GRIS
                   << padCentrar("(No hay profesionales activos en esta especialidad)", innerTotal)
                   << RESET << TURQUESA << " │" << RESET << "\n";
@@ -337,6 +340,7 @@ void InterfazUI::mostrarTablaMedicosFiltrada(const std::string& especialidad) {
         std::cout << "  " << TURQUESA << "│ " << RESET << AMARILLO << padDerecha(std::to_string(m.getId()), cId) << RESET
                   << TURQUESA << " │ " << RESET << padDerecha(m.getDni(), cDni)
                   << TURQUESA << " │ " << RESET << BLANCO << padDerecha(nombreCompleto, cNom) << RESET
+                  << TURQUESA << " │ " << RESET << padDerecha(std::to_string(m.getEdad()), cEd)
                   << TURQUESA << " │ " << RESET << padDerecha(m.getMatricula(), cMat)
                   << TURQUESA << " │ " << RESET << AZUL << padDerecha(m.getEspecialidad(), cEsp) << RESET
                   << TURQUESA << " │ " << RESET << padDerecha(m.getTelefono(), cTel)
@@ -354,16 +358,16 @@ void InterfazUI::mostrarTablaPacientes(const std::string& titulo, bool soloActiv
         if (!soloActivos || p.isActivo()) visibles++;
     }
 
-    const size_t cId = 4, cDni = 10, cNom = 22, cOs = 14, cAf = 13, cTel = 12, cEst = 9;
+    const size_t cId = 4, cDni = 10, cNom = 19, cEd = 4, cOs = 13, cAf = 12, cTel = 11, cEst = 9;
     std::string bordeSup = "┌" + repetir("─", cId + 2) + "┬" + repetir("─", cDni + 2) + "┬" + repetir("─", cNom + 2)
-                         + "┬" + repetir("─", cOs + 2) + "┬" + repetir("─", cAf + 2) + "┬" + repetir("─", cTel + 2)
-                         + "┬" + repetir("─", cEst + 2) + "┐";
+                         + "┬" + repetir("─", cEd + 2) + "┬" + repetir("─", cOs + 2) + "┬" + repetir("─", cAf + 2)
+                         + "┬" + repetir("─", cTel + 2) + "┬" + repetir("─", cEst + 2) + "┐";
     std::string bordeMid = "├" + repetir("─", cId + 2) + "┼" + repetir("─", cDni + 2) + "┼" + repetir("─", cNom + 2)
-                         + "┼" + repetir("─", cOs + 2) + "┼" + repetir("─", cAf + 2) + "┼" + repetir("─", cTel + 2)
-                         + "┼" + repetir("─", cEst + 2) + "┤";
+                         + "┼" + repetir("─", cEd + 2) + "┼" + repetir("─", cOs + 2) + "┼" + repetir("─", cAf + 2)
+                         + "┼" + repetir("─", cTel + 2) + "┼" + repetir("─", cEst + 2) + "┤";
     std::string bordeInf = "└" + repetir("─", cId + 2) + "┴" + repetir("─", cDni + 2) + "┴" + repetir("─", cNom + 2)
-                         + "┴" + repetir("─", cOs + 2) + "┴" + repetir("─", cAf + 2) + "┴" + repetir("─", cTel + 2)
-                         + "┴" + repetir("─", cEst + 2) + "┘";
+                         + "┴" + repetir("─", cEd + 2) + "┴" + repetir("─", cOs + 2) + "┴" + repetir("─", cAf + 2)
+                         + "┴" + repetir("─", cTel + 2) + "┴" + repetir("─", cEst + 2) + "┘";
 
     std::cout << "  " << AMARILLO << NEGRITA << "▸ " << titulo << RESET
               << GRIS << " (" << visibles << " registros)" << RESET << "\n";
@@ -372,6 +376,7 @@ void InterfazUI::mostrarTablaPacientes(const std::string& titulo, bool soloActiv
     std::cout << "  " << TURQUESA << "│ " << RESET << BLANCO << padDerecha("ID", cId)
               << TURQUESA << " │ " << RESET << BLANCO << padDerecha("DNI", cDni)
               << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Apellido y Nombre", cNom)
+              << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Edad", cEd)
               << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Obra Social", cOs)
               << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Nro Afiliado", cAf)
               << TURQUESA << " │ " << RESET << BLANCO << padDerecha("Telefono", cTel)
@@ -380,7 +385,7 @@ void InterfazUI::mostrarTablaPacientes(const std::string& titulo, bool soloActiv
     std::cout << "  " << TURQUESA << bordeMid << RESET << "\n";
 
     if (visibles == 0) {
-        size_t innerTotal = cId + cDni + cNom + cOs + cAf + cTel + cEst + 6 * 3;
+        size_t innerTotal = cId + cDni + cNom + cEd + cOs + cAf + cTel + cEst + 7 * 3;
         std::cout << "  " << TURQUESA << "│ " << RESET << GRIS
                   << padCentrar("(No hay pacientes registrados para mostrar)", innerTotal)
                   << RESET << TURQUESA << " │" << RESET << "\n";
@@ -396,6 +401,7 @@ void InterfazUI::mostrarTablaPacientes(const std::string& titulo, bool soloActiv
         std::cout << "  " << TURQUESA << "│ " << RESET << AMARILLO << padDerecha(std::to_string(p.getId()), cId) << RESET
                   << TURQUESA << " │ " << RESET << padDerecha(p.getDni(), cDni)
                   << TURQUESA << " │ " << RESET << BLANCO << padDerecha(nombreCompleto, cNom) << RESET
+                  << TURQUESA << " │ " << RESET << padDerecha(std::to_string(p.getEdad()), cEd)
                   << TURQUESA << " │ " << RESET << AZUL << padDerecha(p.getObraSocial(), cOs) << RESET
                   << TURQUESA << " │ " << RESET << padDerecha(p.getNumeroAfiliado(), cAf)
                   << TURQUESA << " │ " << RESET << padDerecha(p.getTelefono(), cTel)
@@ -784,13 +790,16 @@ void InterfazUI::vistaAltaMedico() {
     std::string apellido = leerNombreOApellido("  ▸ Apellido (solo letras): ", true);
     if (apellido == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
+    int edad = leerEdad("  ▸ Edad del medico", 22, 90, true);
+    if (edad == -1) { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+
     std::string telefono = leerTelefono("  ▸ Telefono de contacto (ej: 1144556677): ", true);
     if (telefono == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
-    // Chequeamos la matricula apenas la escribe para no repetirla
+    // Chequeamos la matricula apenas la escribe; el "MN-" ya aparece escrito solo
     std::string matricula;
     while (true) {
-        matricula = leerMatricula("  ▸ Matricula profesional (ej: MN-45120 o MP-38902): ", true);
+        matricula = leerMatricula("  ▸ Matricula (ingrese solo el numero, ej 45120 | 0/ESC cancela): ", true);
         if (matricula == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
         Medico* existenteMat = servicio.buscarMedicoPorMatricula(matricula);
@@ -816,7 +825,7 @@ void InterfazUI::vistaAltaMedico() {
     if (especialidad == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
     try {
-        servicio.agregarMedico(dni, nombre, apellido, telefono, matricula, especialidad);
+        servicio.agregarMedico(dni, nombre, apellido, edad, telefono, matricula, especialidad);
         imprimirMensajeExito("Profesional Dr/a. " + apellido + ", " + nombre + " (" + especialidad + ") registrado exitosamente.");
     } catch (const ClinicaException& e) {
         imprimirMensajeError(e.what());
@@ -856,12 +865,15 @@ void InterfazUI::vistaModificarMedico() {
     }
 
     std::cout << "\n  " << CIAN << NEGRITA << "Ingrese los nuevos datos (0 o ESC para cancelar):" << RESET << "\n";
+    int nuevaEdad = leerEdad("  ▸ Nueva Edad del medico", 22, 90, true);
+    if (nuevaEdad == -1) { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+
     std::string nuevoTel = leerTelefono("  ▸ Nuevo Telefono (ej: 1144556677): ", true);
     if (nuevoTel == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
     std::string nuevaMat;
     while (true) {
-        nuevaMat = leerMatricula("  ▸ Nueva Matricula (ej: MN-45120 o MP-38902): ", true);
+        nuevaMat = leerMatricula("  ▸ Nueva Matricula (solo el numero, ej 45120 | 0/ESC cancela): ", true);
         if (nuevaMat == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
         Medico* existenteMat = servicio.buscarMedicoPorMatricula(nuevaMat);
@@ -877,7 +889,7 @@ void InterfazUI::vistaModificarMedico() {
     if (nuevaEsp == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
     try {
-        servicio.modificarMedico(id, nuevoTel, nuevaMat, nuevaEsp);
+        servicio.modificarMedico(id, nuevaEdad, nuevoTel, nuevaMat, nuevaEsp);
         imprimirMensajeExito("Datos del profesional actualizados correctamente.");
     } catch (const ClinicaException& e) {
         imprimirMensajeError(e.what());
@@ -1079,6 +1091,9 @@ void InterfazUI::vistaAltaPaciente() {
     std::string apellido = leerNombreOApellido("  ▸ Apellido (solo letras): ", true);
     if (apellido == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
+    int edad = leerEdad("  ▸ Edad del paciente", 1, 105, true);
+    if (edad == -1) { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+
     std::string telefono = leerTelefono("  ▸ Telefono de contacto (ej: 1167891234): ", true);
     if (telefono == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
@@ -1095,7 +1110,7 @@ void InterfazUI::vistaAltaPaciente() {
     }
 
     try {
-        servicio.agregarPaciente(dni, nombre, apellido, telefono, obraSocial, nroAfiliado);
+        servicio.agregarPaciente(dni, nombre, apellido, edad, telefono, obraSocial, nroAfiliado);
         imprimirMensajeExito("Paciente " + apellido + ", " + nombre + " registrado exitosamente en el padron.");
     } catch (const ClinicaException& e) {
         imprimirMensajeError(e.what());
@@ -1135,6 +1150,9 @@ void InterfazUI::vistaModificarPaciente() {
     }
 
     std::cout << "\n  " << CIAN << NEGRITA << "Ingrese los nuevos datos (0 o ESC para cancelar):" << RESET << "\n";
+    int nuevaEdad = leerEdad("  ▸ Nueva Edad del paciente", 1, 105, true);
+    if (nuevaEdad == -1) { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
+
     std::string tel = leerTelefono("  ▸ Nuevo Telefono (ej: 1167891234): ", true);
     if (tel == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
@@ -1151,7 +1169,7 @@ void InterfazUI::vistaModificarPaciente() {
     }
 
     try {
-        servicio.modificarPaciente(id, tel, os, af);
+        servicio.modificarPaciente(id, nuevaEdad, tel, os, af);
         imprimirMensajeExito("Datos del paciente actualizados correctamente.");
     } catch (const ClinicaException& e) {
         imprimirMensajeError(e.what());

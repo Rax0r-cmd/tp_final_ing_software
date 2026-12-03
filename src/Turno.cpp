@@ -121,7 +121,7 @@ void generarComprobanteTurno(const Turno& t, const Medico& m, const Paciente& p)
     std::cout << "  " << CIAN << "║ " << RESET << AMARILLO << NEGRITA
               << padDerecha("DATOS DEL PACIENTE", W - 2) << RESET << CIAN << " ║" << RESET << "\n";
     std::cout << "  " << CIAN << "║ " << RESET << GRIS << "Paciente       : " << RESET << BLANCO
-              << padDerecha(p.apellido + ", " + p.nombre, W - 19) << RESET << CIAN << " ║" << RESET << "\n";
+              << padDerecha(p.apellido + ", " + p.nombre + " (" + std::to_string(p.edad) + " anos)", W - 19) << RESET << CIAN << " ║" << RESET << "\n";
     std::cout << "  " << CIAN << "║ " << RESET << GRIS << "DNI            : " << RESET
               << padDerecha(p.dni, W - 19) << CIAN << " ║" << RESET << "\n";
     std::cout << "  " << CIAN << "║ " << RESET << GRIS << "Cobertura      : " << RESET

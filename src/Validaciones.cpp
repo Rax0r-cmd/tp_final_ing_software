@@ -512,6 +512,11 @@ bool esDniValido(const std::string& dni) {
     }
 }
 
+// Comprueba que la edad sea real (nunca 0, ni negativa, ni mayor al limite)
+bool esEdadValida(int edad, int minEdad, int maxEdad) {
+    return (edad >= minEdad && edad <= maxEdad);
+}
+
 bool esTelefonoValido(const std::string& entrada, std::string& digitosLimpios) {
     digitosLimpios = "";
     if (!esCadenaSegura(entrada, 20)) return false;
@@ -536,7 +541,7 @@ bool esMatriculaValida(const std::string& entrada, std::string& matriculaNormali
     matriculaNormalizada = "";
     if (!esCadenaSegura(entrada, 12)) return false;
     std::string up = aMayusculasAscii(normalizarEspacios(entrada));
-    if (up.length() < 4 || up.length() > 12) return false;
+    if (up.length() < 3 || up.length() > 12) return false;
     if (up.front() == '-' || up.back() == '-') return false;
 
     int letras = 0, digitos = 0, guiones = 0;
@@ -733,6 +738,48 @@ std::string leerDNI(const std::string& mensaje, bool permitirCancelar) {
     }
 }
 
+// Pide la edad solo en digitos y rechaza 0, negativos o valores fuera del rango permitido.
+// Si permitirCancelar es true y tocan ESC, devuelve -1 para cancelar.
+int leerEdad(const std::string& mensaje, int minEdad, int maxEdad, bool permitirCancelar) {
+    while (true) {
+        std::string prompt = mensaje + " (" + std::to_string(minEdad) + " a " + std::to_string(maxEdad)
+                           + " anos" + (permitirCancelar ? " | ESC cancela" : "") + "): ";
+        CapturaConsola cap = leerEntradaControlada(prompt, TipoEntrada::SOLO_DIGITOS, 3, permitirCancelar, false);
+        if (permitirCancelar && cap.canceladoEsc) {
+            return -1;
+        }
+
+        std::string limpio = normalizarEspacios(cap.texto);
+        bool soloDig = !limpio.empty();
+        for (size_t i = 0; i < limpio.length(); ++i) {
+            if (!std::isdigit(static_cast<unsigned char>(limpio[i]))) {
+                soloDig = false;
+                break;
+            }
+        }
+
+        if (soloDig) {
+            try {
+                int edad = std::stoi(limpio);
+                if (esEdadValida(edad, minEdad, maxEdad)) {
+                    return edad;
+                }
+                if (edad == 0) {
+                    std::cout << "  " << Colores::ROJO << "[✕] La edad no puede ser 0. Debe estar entre "
+                              << minEdad << " y " << maxEdad << " anos." << Colores::RESET << "\n";
+                } else {
+                    std::cout << "  " << Colores::ROJO << "[✕] Edad fuera de rango. Debe ser entre "
+                              << minEdad << " y " << maxEdad << " anos." << Colores::RESET << "\n";
+                }
+                continue;
+            } catch (...) {
+            }
+        }
+        std::cout << "  " << Colores::ROJO << "[✕] Edad invalida. Ingrese solo numeros entre "
+                  << minEdad << " y " << maxEdad << "." << Colores::RESET << "\n";
+    }
+}
+
 std::string leerTelefono(const std::string& mensaje, bool permitirCancelar) {
     while (true) {
         CapturaConsola cap = leerEntradaControlada(mensaje, TipoEntrada::TELEFONO, 18, permitirCancelar, false);
@@ -746,15 +793,18 @@ std::string leerTelefono(const std::string& mensaje, bool permitirCancelar) {
     }
 }
 
+// Muestra "MN-" ya escrito en pantalla para que el usuario solo ingrese el numero de matricula
 std::string leerMatricula(const std::string& mensaje, bool permitirCancelar) {
     while (true) {
-        CapturaConsola cap = leerEntradaControlada(mensaje, TipoEntrada::MATRICULA, 12, permitirCancelar, false);
+        std::string prompt = mensaje + "MN-";
+        CapturaConsola cap = leerEntradaControlada(prompt, TipoEntrada::SOLO_DIGITOS, 7, permitirCancelar, false);
         std::string limpio = normalizarEspacios(cap.texto);
         if (permitirCancelar && (cap.canceladoEsc || limpio == "0")) return "0";
+
         std::string norm;
         if (esMatriculaValida(limpio, norm)) return norm;
 
-        std::cout << "  " << Colores::ROJO << "[✕] Matricula invalida. Use prefijo y numero (ej: MN-45120) o solo el numero (ej: 45120)"
+        std::cout << "  " << Colores::ROJO << "[✕] Numero de matricula invalido. Ingrese entre 3 y 7 digitos reales (ej: 45120 -> MN-45120)"
                   << (permitirCancelar ? " o 0/ESC para cancelar" : "") << "." << Colores::RESET << "\n";
     }
 }

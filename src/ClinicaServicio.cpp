@@ -214,7 +214,7 @@ const std::vector<Usuario>& ClinicaServicio::getUsuarios() const {
 // Parte de medicos
 
 void ClinicaServicio::agregarMedico(const std::string& dni, const std::string& nombre,
-                                   const std::string& apellido, const std::string& telefono,
+                                   const std::string& apellido, int edad, const std::string& telefono,
                                    const std::string& matricula, const std::string& especialidad) {
     std::string telLimpio, matNorm;
     if (!Validaciones::esDniValido(dni)) {
@@ -222,6 +222,9 @@ void ClinicaServicio::agregarMedico(const std::string& dni, const std::string& n
     }
     if (!Validaciones::esNombreValido(nombre) || !Validaciones::esNombreValido(apellido)) {
         throw DatoInvalidoException("Nombre o apellido del medico contiene caracteres no permitidos.");
+    }
+    if (!Validaciones::esEdadValida(edad, 22, 90)) {
+        throw DatoInvalidoException("La edad del medico debe estar entre 22 y 90 anos.");
     }
     if (!Validaciones::esTelefonoValido(telefono, telLimpio)) {
         throw DatoInvalidoException("Numero de telefono invalido.");
@@ -244,12 +247,12 @@ void ClinicaServicio::agregarMedico(const std::string& dni, const std::string& n
     }
 
     int nuevoId = obtenerSiguienteIdMedico();
-    Medico nuevo(nuevoId, dni, nombre, apellido, telLimpio, matNorm, especialidad, true);
+    Medico nuevo(nuevoId, dni, nombre, apellido, edad, telLimpio, matNorm, especialidad, true);
     medicos.push_back(nuevo);
     guardarDatos();
 }
 
-void ClinicaServicio::modificarMedico(int id, const std::string& telefono,
+void ClinicaServicio::modificarMedico(int id, int edad, const std::string& telefono,
                                      const std::string& matricula, const std::string& especialidad) {
     Medico* m = buscarMedicoPorId(id);
     if (!m) {
@@ -257,6 +260,9 @@ void ClinicaServicio::modificarMedico(int id, const std::string& telefono,
     }
 
     std::string telLimpio, matNorm;
+    if (!Validaciones::esEdadValida(edad, 22, 90)) {
+        throw DatoInvalidoException("La edad del medico debe estar entre 22 y 90 anos.");
+    }
     if (!Validaciones::esTelefonoValido(telefono, telLimpio)) {
         throw DatoInvalidoException("Numero de telefono invalido.");
     }
@@ -273,6 +279,7 @@ void ClinicaServicio::modificarMedico(int id, const std::string& telefono,
         }
     }
 
+    m->setEdad(edad);
     m->setTelefono(telLimpio);
     m->setMatricula(matNorm);
     m->setEspecialidad(especialidad);
@@ -329,7 +336,7 @@ const std::vector<Medico>& ClinicaServicio::getMedicos() const {
 // Parte de pacientes
 
 void ClinicaServicio::agregarPaciente(const std::string& dni, const std::string& nombre,
-                                     const std::string& apellido, const std::string& telefono,
+                                     const std::string& apellido, int edad, const std::string& telefono,
                                      const std::string& obraSocial, const std::string& numeroAfiliado) {
     std::string telLimpio;
     if (!Validaciones::esDniValido(dni)) {
@@ -337,6 +344,9 @@ void ClinicaServicio::agregarPaciente(const std::string& dni, const std::string&
     }
     if (!Validaciones::esNombreValido(nombre) || !Validaciones::esNombreValido(apellido)) {
         throw DatoInvalidoException("Nombre o apellido del paciente contiene caracteres no permitidos.");
+    }
+    if (!Validaciones::esEdadValida(edad, 1, 105)) {
+        throw DatoInvalidoException("La edad del paciente debe estar entre 1 y 105 anos.");
     }
     if (!Validaciones::esTelefonoValido(telefono, telLimpio)) {
         throw DatoInvalidoException("Numero de telefono invalido.");
@@ -353,12 +363,12 @@ void ClinicaServicio::agregarPaciente(const std::string& dni, const std::string&
     }
 
     int nuevoId = obtenerSiguienteIdPaciente();
-    Paciente nuevo(nuevoId, dni, nombre, apellido, telLimpio, obraSocial, numeroAfiliado, true);
+    Paciente nuevo(nuevoId, dni, nombre, apellido, edad, telLimpio, obraSocial, numeroAfiliado, true);
     pacientes.push_back(nuevo);
     guardarDatos();
 }
 
-void ClinicaServicio::modificarPaciente(int id, const std::string& telefono,
+void ClinicaServicio::modificarPaciente(int id, int edad, const std::string& telefono,
                                        const std::string& obraSocial, const std::string& numeroAfiliado) {
     Paciente* p = buscarPacientePorId(id);
     if (!p) {
@@ -366,6 +376,9 @@ void ClinicaServicio::modificarPaciente(int id, const std::string& telefono,
     }
 
     std::string telLimpio;
+    if (!Validaciones::esEdadValida(edad, 1, 105)) {
+        throw DatoInvalidoException("La edad del paciente debe estar entre 1 y 105 anos.");
+    }
     if (!Validaciones::esTelefonoValido(telefono, telLimpio)) {
         throw DatoInvalidoException("Numero de telefono invalido.");
     }
@@ -376,6 +389,7 @@ void ClinicaServicio::modificarPaciente(int id, const std::string& telefono,
         throw DatoInvalidoException("Numero de afiliado invalido.");
     }
 
+    p->setEdad(edad);
     p->setTelefono(telLimpio);
     p->setObraSocial(obraSocial);
     p->setNumeroAfiliado(numeroAfiliado);

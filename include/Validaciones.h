@@ -32,6 +32,7 @@ namespace Validaciones {
     std::string leerNumeroAfiliado(const std::string& mensaje, bool permitirCancelar = false);
     std::string leerMotivoConsulta(const std::string& mensaje, bool permitirCancelar = false);
     std::string leerDNI(const std::string& mensaje, bool permitirCancelar = false);
+    int leerEdad(const std::string& mensaje, int minEdad, int maxEdad, bool permitirCancelar = false);
     std::string leerTelefono(const std::string& mensaje, bool permitirCancelar = false);
     std::string leerMatricula(const std::string& mensaje, bool permitirCancelar = false);
     std::string leerFecha(const std::string& mensaje, bool permitirCancelar = false);
@@ -49,6 +50,7 @@ namespace Validaciones {
     bool esNumeroAfiliadoValido(const std::string& texto);
     bool esMotivoValido(const std::string& texto);
     bool esDniValido(const std::string& dni);
+    bool esEdadValida(int edad, int minEdad = 1, int maxEdad = 105);
     bool esTelefonoValido(const std::string& entrada, std::string& digitosLimpios);
     bool esMatriculaValida(const std::string& entrada, std::string& matriculaNormalizada);
     bool esFechaCadenaValida(const std::string& entrada);

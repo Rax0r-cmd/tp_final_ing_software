@@ -60,9 +60,9 @@ public:
 
     // ABM y consultas de medicos
     void agregarMedico(const std::string& dni, const std::string& nombre,
-                       const std::string& apellido, const std::string& telefono,
+                       const std::string& apellido, int edad, const std::string& telefono,
                        const std::string& matricula, const std::string& especialidad);
-    void modificarMedico(int id, const std::string& telefono,
+    void modificarMedico(int id, int edad, const std::string& telefono,
                          const std::string& matricula, const std::string& especialidad);
     void bajaLogicaMedico(int id);
     void reactivarMedico(int id);
@@ -73,9 +73,9 @@ public:
 
     // ABM y consultas de pacientes
     void agregarPaciente(const std::string& dni, const std::string& nombre,
-                         const std::string& apellido, const std::string& telefono,
+                         const std::string& apellido, int edad, const std::string& telefono,
                          const std::string& obraSocial, const std::string& numeroAfiliado);
-    void modificarPaciente(int id, const std::string& telefono,
+    void modificarPaciente(int id, int edad, const std::string& telefono,
                            const std::string& obraSocial, const std::string& numeroAfiliado);
     void bajaLogicaPaciente(int id);
     void reactivarPaciente(int id);
