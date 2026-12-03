@@ -10,9 +10,9 @@
 
 **MedSys Clínica Central v2.0** es una aplicación de consola en **C++17** diseñada para gestionar la asignación, control y persistencia de turnos médicos en una clínica o consultorio. Relaciona las entidades principales (**Médicos** y **Pacientes**) mediante la entidad de relación (**Turno**), incorpora **control de acceso por usuario y contraseña** (`Usuario`), **flujo de reserva guiado por especialidad médica**, **validación profunda en dos capas** (bloqueo de símbolos, números en letras, pegado/arrastre de imágenes o archivos) y una estructura propia de **Árbol Binario de Búsqueda (`ArbolABB<T>`)**.
 
-> **Documentación completa para entrega:**  
-> - Manual de Usuario (lenguaje simple), DER, Diccionario de Datos y Documentación Técnica en **[Documentacion_Sistema_Turnos.pdf](Documentacion_Sistema_Turnos.pdf)**  
-> - Diagrama Conceptual / DER Borrador en **[docs/DER_Conceptual_Sistema_Turnos.png](docs/DER_Conceptual_Sistema_Turnos.png)**
+> **Documentación completa para entrega (carpeta `Documentacion/`):**  
+> - Manual de Usuario (lenguaje simple), DER, Diccionario de Datos y Documentación Técnica en **[Documentacion/Documentacion_Sistema_Turnos.pdf](Documentacion/Documentacion_Sistema_Turnos.pdf)**  
+> - Diagrama Conceptual / DER Borrador en **[Documentacion/DER_Conceptual_Sistema_Turnos.png](Documentacion/DER_Conceptual_Sistema_Turnos.png)**
 
 ---
 
