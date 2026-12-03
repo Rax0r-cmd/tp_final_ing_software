@@ -240,8 +240,15 @@ void InterfazUI::mostrarTablaMedicos(const std::string& titulo, bool soloActivos
         if (!soloActivos || m.isActivo()) visibles++;
     }
 
-    // Anchos de cada columna de la tabla de medicos
-    const size_t cId = 4, cDni = 10, cNom = 19, cEd = 4, cMat = 10, cEsp = 15, cTel = 11, cEst = 9;
+    // Anchos de cada columna de la tabla de medicos (la columna de nombres se agranda sola si hay 2 nombres/apellidos)
+    size_t cNom = 26;
+    for (const auto& m : lista) {
+        if (soloActivos && !m.isActivo()) continue;
+        size_t largo = longitudVisual(m.getApellido() + ", " + m.getNombre());
+        if (largo > cNom) cNom = largo;
+    }
+    if (cNom > 38) cNom = 38;
+    const size_t cId = 4, cDni = 10, cEd = 4, cMat = 10, cEsp = 15, cTel = 11, cEst = 9;
     std::string bordeSup = "┌" + repetir("─", cId + 2) + "┬" + repetir("─", cDni + 2) + "┬" + repetir("─", cNom + 2)
                          + "┬" + repetir("─", cEd + 2) + "┬" + repetir("─", cMat + 2) + "┬" + repetir("─", cEsp + 2)
                          + "┬" + repetir("─", cTel + 2) + "┬" + repetir("─", cEst + 2) + "┐";
@@ -300,7 +307,13 @@ void InterfazUI::mostrarTablaMedicosFiltrada(const std::string& especialidad) {
         ? "TODOS LOS MEDICOS ACTIVOS DISPONIBLES"
         : ("PROFESIONALES DISPONIBLES EN " + aMayusculasAscii(especialidad));
 
-    const size_t cId = 4, cDni = 10, cNom = 19, cEd = 4, cMat = 10, cEsp = 15, cTel = 11, cEst = 9;
+    size_t cNom = 26;
+    for (const auto& m : lista) {
+        size_t largo = longitudVisual(m.getApellido() + ", " + m.getNombre());
+        if (largo > cNom) cNom = largo;
+    }
+    if (cNom > 38) cNom = 38;
+    const size_t cId = 4, cDni = 10, cEd = 4, cMat = 10, cEsp = 15, cTel = 11, cEst = 9;
     std::string bordeSup = "┌" + repetir("─", cId + 2) + "┬" + repetir("─", cDni + 2) + "┬" + repetir("─", cNom + 2)
                          + "┬" + repetir("─", cEd + 2) + "┬" + repetir("─", cMat + 2) + "┬" + repetir("─", cEsp + 2)
                          + "┬" + repetir("─", cTel + 2) + "┬" + repetir("─", cEst + 2) + "┐";
@@ -358,7 +371,14 @@ void InterfazUI::mostrarTablaPacientes(const std::string& titulo, bool soloActiv
         if (!soloActivos || p.isActivo()) visibles++;
     }
 
-    const size_t cId = 4, cDni = 10, cNom = 19, cEd = 4, cOs = 13, cAf = 12, cTel = 11, cEst = 9;
+    size_t cNom = 26;
+    for (const auto& p : lista) {
+        if (soloActivos && !p.isActivo()) continue;
+        size_t largo = longitudVisual(p.getApellido() + ", " + p.getNombre());
+        if (largo > cNom) cNom = largo;
+    }
+    if (cNom > 38) cNom = 38;
+    const size_t cId = 4, cDni = 10, cEd = 4, cOs = 13, cAf = 12, cTel = 11, cEst = 9;
     std::string bordeSup = "┌" + repetir("─", cId + 2) + "┬" + repetir("─", cDni + 2) + "┬" + repetir("─", cNom + 2)
                          + "┬" + repetir("─", cEd + 2) + "┬" + repetir("─", cOs + 2) + "┬" + repetir("─", cAf + 2)
                          + "┬" + repetir("─", cTel + 2) + "┬" + repetir("─", cEst + 2) + "┐";
@@ -414,7 +434,22 @@ void InterfazUI::mostrarTablaPacientes(const std::string& titulo, bool soloActiv
 void InterfazUI::mostrarTablaTurnos(const std::string& titulo) {
     auto lista = servicio.obtenerTurnosCronologicos();
 
-    const size_t cId = 4, cFec = 10, cHor = 5, cEsp = 14, cMed = 15, cPac = 16, cEst = 11, cMot = 17;
+    size_t cMed = 17, cPac = 22;
+    for (const auto& t : lista) {
+        Medico* m = servicio.buscarMedicoPorId(t.getIdMedico());
+        Paciente* p = servicio.buscarPacientePorId(t.getIdPaciente());
+        if (m) {
+            size_t lm = longitudVisual("Dr. " + m->getApellido());
+            if (lm > cMed) cMed = lm;
+        }
+        if (p) {
+            size_t lp = longitudVisual(p->getApellido() + ", " + p->getNombre());
+            if (lp > cPac) cPac = lp;
+        }
+    }
+    if (cMed > 24) cMed = 24;
+    if (cPac > 30) cPac = 30;
+    const size_t cId = 4, cFec = 10, cHor = 5, cEsp = 14, cEst = 11, cMot = 17;
     std::string bordeSup = "┌" + repetir("─", cId + 2) + "┬" + repetir("─", cFec + 2) + "┬" + repetir("─", cHor + 2)
                          + "┬" + repetir("─", cEsp + 2) + "┬" + repetir("─", cMed + 2) + "┬" + repetir("─", cPac + 2)
                          + "┬" + repetir("─", cEst + 2) + "┬" + repetir("─", cMot + 2) + "┐";
@@ -805,10 +840,10 @@ void InterfazUI::vistaAltaMedico() {
         std::cout << "  " << AZUL << "[i] Persona ya registrada en Pacientes: se cargan automaticamente "
                   << apellido << ", " << nombre << " (" << edad << " anos) para mantener coherencia.\n" << RESET;
     } else {
-        nombre = leerNombreOApellido("  ▸ Nombre (solo letras): ", true);
+        nombre = leerNombreOApellido("  ▸ Nombre/s (admite 2 nombres, ej: Juan Carlos): ", true);
         if (nombre == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
-        apellido = leerNombreOApellido("  ▸ Apellido (solo letras): ", true);
+        apellido = leerNombreOApellido("  ▸ Apellido/s (admite 2 apellidos, ej: Perez Garcia): ", true);
         if (apellido == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
         edad = leerEdad("  ▸ Edad del medico", 22, 90, true);
@@ -1131,10 +1166,10 @@ void InterfazUI::vistaAltaPaciente() {
         std::cout << "  " << AZUL << "[i] Persona ya registrada en Staff Medico: se cargan automaticamente "
                   << apellido << ", " << nombre << " (" << edad << " anos) para mantener coherencia.\n" << RESET;
     } else {
-        nombre = leerNombreOApellido("  ▸ Nombre (solo letras): ", true);
+        nombre = leerNombreOApellido("  ▸ Nombre/s (admite 2 nombres, ej: Maria Belen): ", true);
         if (nombre == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
-        apellido = leerNombreOApellido("  ▸ Apellido (solo letras): ", true);
+        apellido = leerNombreOApellido("  ▸ Apellido/s (admite 2 apellidos, ej: Gonzalez Ruiz): ", true);
         if (apellido == "0") { imprimirMensajeAviso("Operacion cancelada."); pausar(); return; }
 
         edad = leerEdad("  ▸ Edad del paciente", 1, 105, true);
